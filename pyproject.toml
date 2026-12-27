@@ -16,6 +16,7 @@ dependencies = [
   "statsmodels>=0.14,<0.16",
   "matplotlib>=3.8,<4",
   "tabulate>=0.9,<1",
+  "scipy>=1.11,<2",
 ]
 
 [project.optional-dependencies]

@@ -228,6 +228,52 @@ Caveat: 45 quarters make VaR95 roughly the 2nd-worst observation —
 (unhedged 17.9%, dynamic 11.7%, equal-coverage fixed 11.7%) agree that
 timing adds nothing measurable.
 
+## VaR frontier: collars, layered hedge, CVaR weights
+
+Chosen 2026-12-27 after timing signals failed: test payoff-*shape*
+strategies on the same CFO protocol (45 quarters, 252/63, walk-forward).
+Expected cost (frontier x-axis) is ex ante — mean synthetic premium for
+collars, coverage × 25bps carry scenario for linear hedges; realised mean
+and downside participation (mean net change in the 19 down quarters) are
+reported separately. Full detail:
+[`results/var_frontier_report.md`](results/var_frontier_report.md).
+
+![VaR frontier](results/var_frontier.svg)
+
+| Policy | Exp. cost/qtr | VaR95 | CVaR95 | SD | Down-qtr mean |
+|---|---|---|---|---|---|
+| Unhedged | 0.00% | 14.6% | 18.7% | 8.6% | −5.7% |
+| Fixed 50% | 0.13% | 10.1% | 11.4% | 5.4% | −3.5% |
+| Collar +5%/−5% (vol ×1.2) | 0.15% | 9.4% | 10.5% | 5.3% | −3.7% |
+| Vol-scaled 63d (avg cov 60%) | 0.15% | 9.2% | 11.6% | 5.4% | −3.1% |
+| Fixed / layered 100% | 0.25% | 5.8% | 6.9% | 3.5% | −1.3% |
+| CVaR weights λ=0.5, cov 100% | 0.25% | 6.4% | 7.6% | 3.8% | −1.5% |
+| Collar +10%/−10% (vol ×1.2) | 0.19% | 13.2% | 14.2% | 7.3% | −5.0% |
+| Collar +5%/−10% (vol ×1.2) | 1.11% | 10.5% | 11.7% | 6.3% | −4.1% |
+
+**Verdicts.** (1) *Collars:* synthetic Black-Scholes premia (scenarios,
+never market prices; European, no skew — commodity upside skew would
+price against the buyer). Wide collars barely move VaR95: the CFO retains
+the first strike-width of every increase, which is most of the tail, plus
+basis risk. Equal-expected-cost fixed coverage beats collar +10/−10 on
+VaR95 7.9% vs 13.2%; what the premium buys is downside participation
+(−5.0% vs −2.3% down-quarter mean), not tail reduction. Only the tight
++5/−5 collar reaches the frontier, within noise of fixed 50%/vol-scaled.
+Protective calls are dominated. (2) *Layered ladder* (25% locked at each
+of four decision dates ending at quarter start): vs quarter-start it is
+mathematically identical to fixed — same position during the quarter.
+Vs a budget set 4 quarters before delivery (n=41 subset) it cuts VaR95
+materially (layered 100% 27.6% vs fixed 100% 38.8%, unhedged 38.3%),
+because four locks average the budget-to-delivery path a single
+quarter-start lock leaves exposed; mean gaps contain rising-sample drift,
+not expected saving. (3) *CVaR weights* (Rockafellar–Uryasev LP,
+w ≥ 0, Σw ≤ 1.2, shrinkage λ toward OLS): worse than OLS at both λ
+(VaR95 6.7%/6.4% vs 5.8%) — tail-optimising ~13 formation tail
+observations overfits, as warned. *Vol-scaled coverage* also fails the
+equal-average-coverage bar (63d: 9.2% vs 9.0%; 252d: 11.4% vs 9.3%).
+Robust frontier: unhedged → fixed 50% → fixed/layered 100%, with
+layering's value showing up against annual budgets, not quarterly VaR.
+
 ## All-pairs exploration (mathematical, exploratory)
 
 Requested 2026-12-27: test **all** potential pairs from the 19 series —
@@ -287,13 +333,17 @@ edge. **No pair is promoted to tradable on this in-sample screen.**
 git clone <this-repo> && cd auto-cost-cointegration-longshort
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest -q          # 15 tests: synthetic cointegrated pair,
+.venv/bin/python -m pytest -q          # 22 tests: synthetic cointegrated pair,
                                         # independent random walks, half-life,
-                                        # BH-FDR, no-lookahead (v1 + CFO + all-pairs)
+                                        # BH-FDR, no-lookahead (v1 + CFO +
+                                        # all-pairs + VaR frontier)
 .venv/bin/python scripts/run_pipeline.py   # downloads to gitignored data/,
                                            # writes results/*.csv, report.md, charts
 .venv/bin/python scripts/run_cfo.py        # CFO quarterly VaR95 evaluation,
                                            # writes results/cfo_*
+.venv/bin/python scripts/run_var_frontier.py  # collars / layered / CVaR
+                                           # weights VaR frontier,
+                                           # writes results/var_frontier_*
 .venv/bin/python scripts/run_all_pairs.py  # EXPLORATORY all-171-pairs screen,
                                            # null sim + walk-forward (~4 min),
                                            # writes results/all_pairs_*
@@ -340,10 +390,10 @@ data is cached under `data/` and never committed.
 ## Layout
 
 ```
-src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo · all_pairs
-scripts/run_pipeline.py · run_cfo.py · run_all_pairs.py
-tests/                 synthetic-pair + CFO + all-pairs tier/EG-equivalence tests
-results/               screening, metrics, trades, charts, report.md, cfo_*, all_pairs_* (derived only)
+src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo · all_pairs · var_frontier
+scripts/run_pipeline.py · run_cfo.py · run_all_pairs.py · run_var_frontier.py
+tests/                 synthetic-pair + CFO + all-pairs + VaR-frontier tests
+results/               screening, metrics, trades, charts, report.md, cfo_*, all_pairs_*, var_frontier_* (derived only)
 data/                  gitignored yfinance cache
 ```
 
