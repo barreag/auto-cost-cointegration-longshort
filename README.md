@@ -228,19 +228,75 @@ Caveat: 45 quarters make VaR95 roughly the 2nd-worst observation —
 (unhedged 17.9%, dynamic 11.7%, equal-coverage fixed 11.7%) agree that
 timing adds nothing measurable.
 
+## All-pairs exploration (mathematical, exploratory)
+
+Requested 2026-12-27: test **all** potential pairs from the 19 series —
+171 unordered pairs, 342 directional Engle-Granger tests — exploring the
+mathematical concept beyond correlation. **Correlation is not
+cointegration:** correlation is co-movement of *changes*; cointegration is
+a stationary linear combination of I(1) *levels* (bounded spread variance,
+error-correction). High return correlation is neither necessary nor
+sufficient. EG is normalisation-asymmetric, so both directions are run;
+the claim criterion is Bonferroni across 342, with FDR q across the 171
+min-p values as the exploratory companion. Full detail, math primer, null
+calibration and charts: [`results/all_pairs_report.md`](results/all_pairs_report.md).
+
+![Correlation vs cointegration](results/all_pairs_corr_vs_coint.svg)
+
+![All-pairs heatmap](results/all_pairs_heatmap.svg)
+
+**Tiers** (explicit criteria in the report; evidence grade, not
+tradability): Tier A = Bonferroni + FDR surviving, half-life 2–90d, sane
+betas both directions, subsample persistence. Tier B = raw min-p < 0.05
+only. Tier C = rest.
+
+| Pair type | A | B | C | Total |
+|---|---|---|---|---|
+| Within-chain | 2 | 9 | 2 | 13 |
+| Cross-commodity | 0 | 12 | 30 | 42 |
+| Commodity-FX | 0 | 20 | 68 | 88 |
+| FX-FX | 0 | 7 | 21 | 28 |
+| **All** | **2** | **48** | **121** | **171** |
+
+Tier A is exactly two pairs, both within the energy chain: **RB=F/HO=F**
+(p = 2.9e-05 / 4.4e-04 both directions, half-life 39d) and **CL=F/BZ=F**
+(p = 9.6e-05 / 2.1e-04, half-life 13d). No cross-basket pair survives.
+Johansen (symmetric cross-check, top-20) rejects rank 0 for 19/20 — a
+consistency check on the same sample, not confirmation.
+
+**Null calibration** (50 reps, 19 independent random walks, matched
+length/vol, identical screen): median 11 raw p<0.05 pairs, 0 FDR and 0
+Bonferroni survivors — but max 7 FDR and 2/50 reps with a Bonferroni
+survivor, purely from mining. Observed (50 raw / 9 FDR / 2 Bonferroni) is
+far above the null, so real structure exists; it is just concentrated
+where v1 already found it. Positive control (5 injected cointegrated
+pairs/rep): detection 5.00/5 raw, 4.98/5 Bonferroni, alongside mean 33.5
+raw false flags (0.96 Bonferroni, clustered around single
+stationary-looking series).
+
+**Walk-forward mining check** (same v1 engine/rules, candidate set only
+changes): all-171 loses less than v1 curated (−4.1% vs −21.5% gross;
+−12.6% vs −27.5% at 10 bps) because selecting ~4.7 vs ~2.7 pairs/window
+diversifies concentrated losses — expectancy (−0.012%/trade gross) and
+Sharpe (−0.05 gross) remain negative. Mining more pairs did not find an
+edge. **No pair is promoted to tradable on this in-sample screen.**
+
 ## How to run
 
 ```bash
 git clone <this-repo> && cd auto-cost-cointegration-longshort
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest -q          # 9 tests: synthetic cointegrated pair,
+.venv/bin/python -m pytest -q          # 15 tests: synthetic cointegrated pair,
                                         # independent random walks, half-life,
-                                        # BH-FDR, no-lookahead (v1 + CFO)
+                                        # BH-FDR, no-lookahead (v1 + CFO + all-pairs)
 .venv/bin/python scripts/run_pipeline.py   # downloads to gitignored data/,
                                            # writes results/*.csv, report.md, charts
 .venv/bin/python scripts/run_cfo.py        # CFO quarterly VaR95 evaluation,
                                            # writes results/cfo_*
+.venv/bin/python scripts/run_all_pairs.py  # EXPLORATORY all-171-pairs screen,
+                                           # null sim + walk-forward (~4 min),
+                                           # writes results/all_pairs_*
 ```
 
 Options: `--start 2015-01-01 --end 2026-12-28` (defaults shown). Raw Yahoo
@@ -284,10 +340,10 @@ data is cached under `data/` and never committed.
 ## Layout
 
 ```
-src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo
-scripts/run_pipeline.py · run_cfo.py
-tests/                 synthetic-pair + CFO tier/sign/VaR + no-lookahead tests
-results/               screening, metrics, trades, charts, report.md, cfo_* (derived only)
+src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo · all_pairs
+scripts/run_pipeline.py · run_cfo.py · run_all_pairs.py
+tests/                 synthetic-pair + CFO + all-pairs tier/EG-equivalence tests
+results/               screening, metrics, trades, charts, report.md, cfo_*, all_pairs_* (derived only)
 data/                  gitignored yfinance cache
 ```
 
