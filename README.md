@@ -169,17 +169,78 @@ animal, not evidence the pairs strategy "should" have worked. No skill is
 demonstrated by this specification; anyone iterating from here should treat
 beating *zero, gross of costs, out of sample* as the first bar.
 
+## CFO view: quarterly cost VaR95, not trading profit
+
+Reframed 2026-12-27: a CFO does not need the pairs trade to make money;
+they need to **predict next-quarter input cost and shrink the variance /
+VaR95 of the cost change versus budget**. A market-neutral overlay cannot
+do that (v1 overlay correlation with the basket ≈ 0; adding it *raised*
+quarterly cost VaR). What hedges cost risk is being long the exposure —
+futures or fixed-price supplier contracts. Cointegration's role shrinks to
+coverage timing, hedge-instrument (basis) choice, and forecast anchoring.
+
+**Protocol.** Quarterly decision points (252d formation, 63d horizon,
+walk-forward, no lookahead; 45 non-overlapping quarters,
+2015-12-21…2026-12-11). Net cost change = basket log change
+− coverage × hedge log change + coverage × carry. Hedge instruments:
+(a) the basket itself (perfect-hedge upper bound) and (b) a realistic
+basis hedge — min-variance weights on 6 liquid legs (CL, BZ, HG, ALI, HRC,
+PL) re-estimated each quarter on formation data only. Dynamic coverage
+tiers from the basket z-score vs its formation window (z < 0 = cheap vs
+recent anchor): z ≤ −2 → 100%, −2 < z ≤ −1 → 75%, −1 < z ≤ 0 → 50%,
+z > 0 → 25%. Full detail: [`results/cfo_report.md`](results/cfo_report.md).
+
+**Thresholds, trader → CFO:** selection p < 0.10 becomes FDR-surviving
+only before a signal may drive coverage; half-life must fit inside the
+budget horizon, not 2–60d by habit; symmetric z enter/exit/stop becomes
+one-sided coverage tiers (cheap → lock more, expensive → stay floating,
+never short your own cost) with the "stop" as a budget-breach escalation
+trigger; max-pairs/equal-capital becomes coverage caps, liquidity and
+carry; the bps cost grid becomes roll/contango/financing carry scenarios
+(0/25/50/100 bps per quarter — unobservable from yfinance, labelled as
+scenarios).
+
+| Policy (basis hedge, carry = 0) | Avg coverage | Mean | SD | VaR95 | CVaR95 | Worst qtr |
+|---|---|---|---|---|---|---|
+| Unhedged | 0% | +1.7% | 8.6% | 14.6% | 18.7% | 24.7% |
+| Fixed 50% | 50% | +1.0% | 5.4% | 10.0% | 11.3% | 13.5% |
+| Fixed 100% | 100% | +0.2% | 3.5% | 5.5% | 6.7% | 8.2% |
+| Fixed = dynamic avg coverage | 39% | +1.1% | 6.1% | 11.1% | 12.8% | 15.8% |
+| Dynamic tiers (base) | 39% | +1.0% | 6.5% | 11.2% | 14.4% | 19.1% |
+
+![VaR by policy](results/cfo_var_by_policy.svg)
+
+**Honest verdict.** Hedging works; timing it with this z signal does not
+(yet). Dynamic tiers cut VaR95 by 3.4pp vs unhedged, but a fixed policy at
+the *same average coverage* cuts 3.5pp — dynamic is +0.1pp *worse* on
+VaR95, worse on SD (6.5% vs 6.1%) and CVaR95 (14.4% vs 12.8%). Threshold
+variants (aggressive/conservative/shifted-z/energy-z) show the same pattern
+and are reported as sensitivity, not a leaderboard. The error-correction
+budget forecast also fails to beat a random-walk (zero-change) budget on
+accuracy (MAE 7.3% vs 6.4% unhedged); its lower overrun VaR95 (12.6% vs
+15.3%) is bought by budgeting ~2.3pp higher on average (bias), i.e.
+padding, not prediction. Basis risk is material: fixed-100% VaR95 is 5.5%
+with the 6-leg hedge vs 0% for the perfect hedge. In BRL terms (Brazil
+plant), unhedged quarterly VaR95 is 17.1% (vs 14.6% USD); dynamic
+commodity+FX coverage brings it to 11.6%, vs 13.1% for commodity-only.
+Caveat: 45 quarters make VaR95 roughly the 2nd-worst observation —
+1–2pp differences are noise; monthly-start overlapping quarters
+(unhedged 17.9%, dynamic 11.7%, equal-coverage fixed 11.7%) agree that
+timing adds nothing measurable.
+
 ## How to run
 
 ```bash
 git clone <this-repo> && cd auto-cost-cointegration-longshort
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest -q          # 5 tests: synthetic cointegrated pair,
+.venv/bin/python -m pytest -q          # 9 tests: synthetic cointegrated pair,
                                         # independent random walks, half-life,
-                                        # BH-FDR, no-lookahead
+                                        # BH-FDR, no-lookahead (v1 + CFO)
 .venv/bin/python scripts/run_pipeline.py   # downloads to gitignored data/,
                                            # writes results/*.csv, report.md, charts
+.venv/bin/python scripts/run_cfo.py        # CFO quarterly VaR95 evaluation,
+                                           # writes results/cfo_*
 ```
 
 Options: `--start 2015-01-01 --end 2026-12-28` (defaults shown). Raw Yahoo
@@ -214,18 +275,19 @@ data is cached under `data/` and never committed.
   discipline), Kalman-filter dynamic hedge ratios.
 - Contract-level futures data with explicit roll modelling; margin-aware
   position sizing; volatility-targeted pair weights.
-- Procurement-signal framing: spread z-scores as should-cost timing
-  indicators rather than trades, evaluated on forecast accuracy.
+- CFO framing v2: coverage timing signals that beat equal-coverage fixed
+  (v1 z-tiers do not), intra-quarter rebalancing, hedge-accounting
+  effectiveness, plant-currency baskets beyond BRL.
 - CI (GitHub Actions) once workflow permissions are in place; the repo
   intentionally ships without `.github/workflows/` for now.
 
 ## Layout
 
 ```
-src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics
-scripts/run_pipeline.py
-tests/                 synthetic-pair + no-lookahead tests
-results/               screening, metrics, trades, charts, report.md (derived only)
+src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo
+scripts/run_pipeline.py · run_cfo.py
+tests/                 synthetic-pair + CFO tier/sign/VaR + no-lookahead tests
+results/               screening, metrics, trades, charts, report.md, cfo_* (derived only)
 data/                  gitignored yfinance cache
 ```
 
