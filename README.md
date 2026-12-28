@@ -16,6 +16,108 @@ it comes from and test better ideas against the same honest harness.
 > not predict future results. See [Limitations](#limitations) before
 > believing any number here.
 
+## Executive summary — in easy words
+
+*This section explains the whole project in plain language. Technical
+details, formulas and evidence are in the sections and reports below.*
+
+### The idea, in one analogy
+
+Think of two dogs on a leash, walking in the same direction. Each dog can
+wander left or right, but the leash limits how far apart they can get.
+**Cointegration** is that leash: two prices that wander on their own, but
+whose *difference* keeps coming back to a normal range.
+
+That is stronger than **correlation**. Correlation only says "they often
+move in the same direction on the same day". Two prices can be highly
+correlated and still drift apart forever — no leash. Cointegration says
+there is a leash. A leash needs a real-world reason: for example, gasoline
+and heating oil are both made from crude oil in a refinery, so their
+prices cannot separate too much for too long. Arbitrage pulls them back.
+
+### What we asked
+
+1. Which auto-industry input costs (steel, aluminum, copper, platinum,
+   oil products, and the currencies of car-producing countries) are
+   actually tied together by a leash?
+2. Can we trade that — buy the cheap one, sell the expensive one, wait
+   for the leash to pull them back?
+3. If you are a CFO who *buys* these inputs, can any of this make your
+   quarterly cost more predictable? We measure that with **VaR95**: "in a
+   bad quarter (the worst 5%), how much could costs jump?" Lower is
+   calmer. Unhedged, the answer here was about **+14.6% in a bad
+   quarter**.
+
+### What we found
+
+- **Only two leashes are real.** Out of all 171 possible pairs, only
+  WTI/Brent crude oil and gasoline/heating oil pass every test. Both are
+  inside the oil/refining family. Steel vs iron ore, platinum vs
+  palladium, oil vs currencies, aluminum vs iron ore: **no leash**,
+  even though intuition says there should be one. They share the same
+  economic weather, but nothing forces their prices back together.
+- **Trading the leash lost money.** The long/short strategy lost about
+  **21.5% before costs** in honest out-of-sample testing. Finding a
+  leash is not the same as making money from it: the spreads are small,
+  they break, and costs eat the rest.
+- **Hedging works. Timing the hedge does not.** If a CFO simply locks in
+  a fixed share of next quarter's input costs every quarter, bad-quarter
+  cost jumps shrink a lot: VaR95 **14.6% → 10.0%** at 50% coverage,
+  **→ 5.5%** at 100% coverage. But every "smart timing" rule we tried —
+  hedge more when prices look cheap, hedge more when volatility is high
+  (including GARCH volatility forecasts) — did **no better** than just
+  keeping coverage fixed. Knowing prices look cheap, or that markets are
+  nervous, does not tell you costs will rise next quarter.
+- **Fancy methods did not beat simple ones.** Options collars (insurance
+  that caps cost spikes) mostly buy you the right to benefit when costs
+  *fall*; they cut the bad tail less than plain fixed coverage for the
+  same expected cost. Optimizing hedge weights for the tail overfit the
+  past. GARCH/DCC dynamic weights only tied simple weights.
+- **One structural idea did help: spread the decision over time.** If
+  the budget is annual, locking in 25% of coverage each quarter over
+  four quarters (a "layered ladder") cut annual-budget VaR95 from
+  **38.8% to 27.6%**, because the budget price becomes an average of
+  four decision dates instead of a bet on one date.
+
+### The conclusion
+
+**Structure beats prediction.** What reliably reduces cost risk is
+*how much* you hedge, *with which instruments*, and *over what budget
+rhythm* — not *when* you hedge. Cointegration is still useful, but as a
+**diagnostic map**, not a trading or timing signal: it tells you which
+instruments are truly anchored to your exposure (the oil/refining legs)
+and which relationships are illusions (steel/iron ore as a pair).
+
+### What a CFO should do with this
+
+- Pick a fixed coverage level from risk tolerance: bad-quarter jump
+  ≤ ~10% → about 50% coverage; ≤ ~6% → near 100%.
+- If the budget is set a year ahead, layer the coverage in quarterly
+  steps instead of locking everything on one date.
+- Hedge with liquid instruments that track the basket (oil, copper,
+  aluminum, steel, platinum legs), simple weights are fine.
+- Buy options collars only if keeping the benefit of falling costs is
+  explicitly worth the premium.
+- Do not spend on timing signals for coverage; three families of them
+  failed the same fair test here.
+
+### For agents reading this repo
+
+- `conclusion`: structure (coverage level, instruments, layered budget
+  rhythm) reduces VaR; prediction/timing rules do not beat fixed
+  coverage at equal average coverage or equal expected cost.
+- `cointegrated_pairs_tier_a`: RB=F/HO=F, CL=F/BZ=F only (of 171 pairs).
+- `quarterly_var95`: unhedged 14.6%, fixed-50 10.0%, fixed-100 5.5%
+  (45 quarters, walk-forward, zero carry scenario).
+- `annual_budget_var95`: layered-100 27.6% vs fixed-100 38.8%.
+- `failed_rules`: z-tier timing, error-correction forecast, realized-vol
+  scaling, GARCH-vol scaling, CVaR-optimized weights, all-pairs mining.
+- `evidence`: `results/report.md`, `results/cfo_report.md`,
+  `results/all_pairs_report.md`, `results/var_frontier_report.md`,
+  `results/garch_report.md`. Numbers are relative policy comparisons on
+  an illustrative basket with yfinance continuous futures — not tradable
+  prices, not a real bill of materials, not investment advice.
+
 ## Why auto input costs?
 
 Vehicle should-cost is dominated by a handful of traded inputs: body steel,
