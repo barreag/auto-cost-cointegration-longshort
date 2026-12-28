@@ -274,6 +274,48 @@ equal-average-coverage bar (63d: 9.2% vs 9.0%; 252d: 11.4% vs 9.3%).
 Robust frontier: unhedged → fixed 50% → fixed/layered 100%, with
 layering's value showing up against annual budgets, not quarterly VaR.
 
+## GARCH: DCC hedge ratio, FHS conditional VaR, coverage scaling
+
+Chosen 2026-12-27: after direction/level prediction failed repeatedly,
+test conditional-*volatility* models on the same CFO calendar (45
+quarters, 63d horizon, walk-forward; vol models expanding formation,
+OLS comparator trailing 252d; common-sample n=36 with formation ≥756d).
+GARCH(1,1)/DCC(1,1) implemented in-repo with scipy MLE — the `arch`
+package (awesome-quant candidate) was **not** added; stationarity is
+enforced by parameter transform and tests include simulated parameter
+recovery. Full detail: [`results/garch_report.md`](results/garch_report.md).
+
+![Conditional vol and FHS buffer](results/garch_conditional_vol.svg)
+
+| Policy (cov 100%, carry 0) | SD | VaR95 | CVaR95 | Worst | Turnover L1 |
+|---|---|---|---|---|---|
+| OLS-252 weights | 3.5% | 5.5% | 6.7% | 8.2% | 0.153 |
+| DCC weights raw | 3.7% | 6.0% | 6.3% | 6.4% | 0.249 |
+| DCC shrunk λ=0.5 → OLS | 3.5% | 5.5% | 6.3% | 7.3% | 0.161 |
+| OLS-expanding (control) | 3.4% | 5.7% | 6.3% | 6.7% | 0.013 |
+
+**Verdicts.** (1) *DCC hedge ratio:* basket GARCH α≈0.047, β≈0.944
+(persistence 0.989); DCC a≈0.009, b≈0.983 — correlations move slowly, so
+DCC is a smoothed covariance, not a regime switch. Raw DCC VaR95 is
+*worse* than OLS (+0.5pp, within noise) with 60% more turnover and one
+weight spike (ALI leg 1.81, 2018-03); shrunk DCC matches OLS VaR95 with
+better CVaR95/worst-quarter, and edges OLS on the common sample
+(5.1% vs 5.3%) — all <1pp, i.e. noise on 45 quarters. No crowning.
+(2) *FHS conditional VaR:* buffer differentiates regimes (avg 10.1%
+low-vol vs 13.2% high-vol) but is systematically too thin — exceeded
+6/45 quarters (13.3% vs 5% nominal, Kupiec p=0.032; 15.0% on 133
+monthly-overlap starts), 5 of 6 exceedances in the low-forecast-vol
+half: thinnest exactly before calm-to-jump transitions. Static
+historical buffer (avg 16.6%) was exceeded 4/45. FHS would need an
+explicit conservatism multiplier. Net-of-hedge FHS buffers calibrate
+better (cov100: 3/45). (3) *GARCH coverage scaling* fails the
+equal-average bar like realized-vol scaling and z-timing before it
+(VaR95 10.2% vs 10.0% equal-avg fixed; EWMA-scaled 9.9% vs 9.8%),
+despite GARCH winning QLIKE narrowly (1.106 vs EWMA 1.115; EWMA vol
+correlation higher, 0.35 vs 0.29). Vol forecasting works; converting it
+into coverage timing still does not beat fixed coverage.
+
+
 ## All-pairs exploration (mathematical, exploratory)
 
 Requested 2026-12-27: test **all** potential pairs from the 19 series —
@@ -333,10 +375,10 @@ edge. **No pair is promoted to tradable on this in-sample screen.**
 git clone <this-repo> && cd auto-cost-cointegration-longshort
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest -q          # 22 tests: synthetic cointegrated pair,
+.venv/bin/python -m pytest -q          # 29 tests: synthetic cointegrated pair,
                                         # independent random walks, half-life,
                                         # BH-FDR, no-lookahead (v1 + CFO +
-                                        # all-pairs + VaR frontier)
+                                        # all-pairs + VaR frontier + GARCH)
 .venv/bin/python scripts/run_pipeline.py   # downloads to gitignored data/,
                                            # writes results/*.csv, report.md, charts
 .venv/bin/python scripts/run_cfo.py        # CFO quarterly VaR95 evaluation,
@@ -344,6 +386,9 @@ python3 -m venv .venv
 .venv/bin/python scripts/run_var_frontier.py  # collars / layered / CVaR
                                            # weights VaR frontier,
                                            # writes results/var_frontier_*
+.venv/bin/python scripts/run_garch.py       # DCC hedge ratio / FHS VaR /
+                                           # coverage scaling, writes
+                                           # results/garch_*
 .venv/bin/python scripts/run_all_pairs.py  # EXPLORATORY all-171-pairs screen,
                                            # null sim + walk-forward (~4 min),
                                            # writes results/all_pairs_*
@@ -390,10 +435,10 @@ data is cached under `data/` and never committed.
 ## Layout
 
 ```
-src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo · all_pairs · var_frontier
-scripts/run_pipeline.py · run_cfo.py · run_all_pairs.py · run_var_frontier.py
-tests/                 synthetic-pair + CFO + all-pairs + VaR-frontier tests
-results/               screening, metrics, trades, charts, report.md, cfo_*, all_pairs_*, var_frontier_* (derived only)
+src/auto_cost_coint/   universe · data · cointegration · basket · backtest · metrics · cfo · all_pairs · var_frontier · garch
+scripts/run_pipeline.py · run_cfo.py · run_all_pairs.py · run_var_frontier.py · run_garch.py
+tests/                 synthetic-pair + CFO + all-pairs + VaR-frontier + GARCH tests
+results/               screening, metrics, trades, charts, report.md, cfo_*, all_pairs_*, var_frontier_*, garch_* (derived only)
 data/                  gitignored yfinance cache
 ```
 
