@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long/short pair rankings</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 8px auto; max-width: 760px; color: var(--foreground, #182a34); font: 14px/1.5 var(--font-sans, system-ui); }
+    h2 { margin: 0; font-size: 20px; }
+    p { margin: 4px 0 10px; font-size: 13px; }
+    select { margin: 0 4px 0 0; font: inherit; color: inherit; background: var(--card, #fff); border: 1px solid var(--border, #b6c2c7); border-radius: 5px; padding: 5px; }
+    .plot { height: 218px; position: relative; margin: 10px 13px 28px 48px; border-left: 1px solid var(--border, #8998a0); border-bottom: 1px solid var(--border, #8998a0); }
+    .scale { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border, #d6dfe2); pointer-events: none; }
+    .scale.zero { border-color: var(--muted-foreground, #87949a); }
+    .scale span { position: absolute; right: 100%; padding-right: 4px; transform: translateY(-50%); white-space: nowrap; }
+    .tick { position: absolute; top: 100%; transform: translateX(-50%); }
+    .dot { position: absolute; transform: translate(-50%, -50%); border: 1px solid var(--background, white); border-radius: 50%; width: 12px; height: 12px; cursor: pointer; padding: 0; }
+    .dot:hover, .dot:focus-visible { outline: 2px solid currentColor; z-index: 1; }
+    .gain { background: var(--chart-2, #007d6a); }
+    .loss { background: var(--chart-1, #ab502b); }
+    .flat { background: var(--muted-foreground, #687e88); }
+    #detail { min-height: 39px; font-variant-numeric: tabular-nums; }
+    .table { overflow: auto; max-height: 345px; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 5px 7px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border, #d6dfe2); }
+    th { position: sticky; top: 0; background: var(--card, #fff); }
+    th:first-child, td:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+  <h2>Long/short pair rankings</h2>
+  <p>38 pairs · January 2023 to December 24, 2026 · Cumulative return after modeled costs</p>
+  <label>
+    <select id="strategy" aria-label="Trading rules">
+      <option value="relaxed">20% cutoff</option>
+      <option value="baseline">10% cutoff</option>
+      <option value="faster">20% cutoff · faster refits and entries</option>
+    </select>
+  </label>
+  <label>
+    <select id="rank" aria-label="Rank pairs by">
+      <option value="net_rank">Rank by net return</option>
+      <option value="frequency_rank">Rank by completed trades</option>
+    </select>
+  </label>
+  <div class="plot" id="plot" aria-label="Net return by number of completed trades"></div>
+  <p id="detail" aria-live="polite">Select a dot for the pair, trade count and returns.</p>
+  <div class="table">
+    <table>
+      <thead><tr><th>Pair</th><th>Net rank</th><th>Net</th><th>Trade rank</th><th>Trades</th><th>Higher costs</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <script>
+    const data = [{"strategy":"baseline","a":"F","b":"PL=F","net":0.1287015669,"stress":0.1156852887,"trades":3,"net_rank":1,"frequency_rank":4},{"strategy":"baseline","a":"F","b":"ALV","net":0.1098616128,"stress":0.0999169438,"trades":2,"net_rank":2,"frequency_rank":9},{"strategy":"baseline","a":"ALV","b":"SCCO","net":0.1070511354,"stress":0.0978473744,"trades":2,"net_rank":3,"frequency_rank":9},{"strategy":"baseline","a":"ALV","b":"STLD","net":0.0795141546,"stress":0.0675700027,"trades":3,"net_rank":4,"frequency_rank":4},{"strategy":"baseline","a":"NG=F","b":"STLD","net":0.0677728566,"stress":0.0629802144,"trades":1,"net_rank":5,"frequency_rank":16},{"strategy":"baseline","a":"CL=F","b":"BZ=F","net":0.0458714553,"stress":0.0003798352,"trades":15,"net_rank":6,"frequency_rank":1},{"strategy":"baseline","a":"ALV","b":"7259.T","net":0.0366696147,"stress":0.0173663838,"trades":3,"net_rank":7,"frequency_rank":4},{"strategy":"baseline","a":"ALV","b":"CPER","net":0.0134168437,"stress":0.007545957,"trades":1,"net_rank":8,"frequency_rank":16},{"strategy":"baseline","a":"ALV","b":"PL=F","net":0.0004784035,"stress":-0.0073095005,"trades":2,"net_rank":9,"frequency_rank":9},{"strategy":"baseline","a":"ALI=F","b":"NG=F","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"ALV","b":"FCX","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"ALV","b":"HG=F","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"ALV","b":"INR","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"ALV","b":"JPY","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"BZ=F","b":"NUE","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"CL=F","b":"HKD","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"CL=F","b":"NUE","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"HO=F","b":"NUE","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"HRC=F","b":"CL=F","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"NG=F","b":"AA","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"NG=F","b":"FCX","net":0.0,"stress":0.0,"trades":0,"net_rank":10,"frequency_rank":27},{"strategy":"baseline","a":"BZ=F","b":"HO=F","net":-0.0114593301,"stress":-0.0145164219,"trades":1,"net_rank":22,"frequency_rank":16},{"strategy":"baseline","a":"BRL","b":"CAD","net":-0.0194006892,"stress":-0.0283007936,"trades":3,"net_rank":23,"frequency_rank":4},{"strategy":"baseline","a":"CL=F","b":"RB=F","net":-0.0267410478,"stress":-0.0326827519,"trades":2,"net_rank":24,"frequency_rank":9},{"strategy":"baseline","a":"GM","b":"CPER","net":-0.0381314846,"stress":-0.0423983012,"trades":1,"net_rank":25,"frequency_rank":16},{"strategy":"baseline","a":"HG=F","b":"FCX","net":-0.0414383235,"stress":-0.0444759033,"trades":1,"net_rank":26,"frequency_rank":16},{"strategy":"baseline","a":"GM","b":"HG=F","net":-0.0465092064,"stress":-0.0509723478,"trades":1,"net_rank":27,"frequency_rank":16},{"strategy":"baseline","a":"NG=F","b":"JPY","net":-0.0469348894,"stress":-0.0527410096,"trades":2,"net_rank":28,"frequency_rank":9},{"strategy":"baseline","a":"STLD","b":"FCX","net":-0.0480872884,"stress":-0.0562490149,"trades":2,"net_rank":29,"frequency_rank":9},{"strategy":"baseline","a":"VWAGY","b":"APTV","net":-0.0501227133,"stress":-0.0533021545,"trades":1,"net_rank":30,"frequency_rank":16},{"strategy":"baseline","a":"APTV","b":"TIO=F","net":-0.0559157184,"stress":-0.0645397427,"trades":3,"net_rank":31,"frequency_rank":4},{"strategy":"baseline","a":"NIO","b":"ADNT","net":-0.0737546642,"stress":-0.0811768403,"trades":2,"net_rank":32,"frequency_rank":9},{"strategy":"baseline","a":"DAN","b":"PL=F","net":-0.085355725,"stress":-0.091516411,"trades":1,"net_rank":33,"frequency_rank":16},{"strategy":"baseline","a":"GM","b":"CENX","net":-0.0998700015,"stress":-0.1205906264,"trades":5,"net_rank":34,"frequency_rank":2},{"strategy":"baseline","a":"000270.KS","b":"ALV","net":-0.1182396312,"stress":-0.123036277,"trades":1,"net_rank":35,"frequency_rank":16},{"strategy":"baseline","a":"005380.KS","b":"FCX","net":-0.1389927839,"stress":-0.1441515442,"trades":1,"net_rank":36,"frequency_rank":16},{"strategy":"baseline","a":"NG=F","b":"BNO","net":-0.1498726711,"stress":-0.1532647119,"trades":1,"net_rank":37,"frequency_rank":16},{"strategy":"baseline","a":"VWAGY","b":"6902.T","net":-0.1788316185,"stress":-0.1945909587,"trades":5,"net_rank":38,"frequency_rank":2},{"strategy":"faster","a":"GM","b":"CENX","net":0.3338541533,"stress":0.2493606377,"trades":18,"net_rank":1,"frequency_rank":2},{"strategy":"faster","a":"F","b":"ALV","net":0.3235715471,"stress":0.2907921435,"trades":7,"net_rank":2,"frequency_rank":10},{"strategy":"faster","a":"F","b":"PL=F","net":0.2992587116,"stress":0.253094734,"trades":11,"net_rank":3,"frequency_rank":3},{"strategy":"faster","a":"ALV","b":"7259.T","net":0.1105635223,"stress":0.0720771402,"trades":9,"net_rank":4,"frequency_rank":6},{"strategy":"faster","a":"DAN","b":"PL=F","net":0.0888813775,"stress":0.0720211233,"trades":5,"net_rank":5,"frequency_rank":21},{"strategy":"faster","a":"005380.KS","b":"FCX","net":0.055683094,"stress":0.0213103255,"trades":9,"net_rank":6,"frequency_rank":6},{"strategy":"faster","a":"GM","b":"HG=F","net":0.0467626942,"stress":0.0195172995,"trades":8,"net_rank":7,"frequency_rank":9},{"strategy":"faster","a":"ALV","b":"INR","net":0.0447557181,"stress":0.0373786774,"trades":2,"net_rank":8,"frequency_rank":29},{"strategy":"faster","a":"GM","b":"CPER","net":0.0401739278,"stress":0.0151270839,"trades":7,"net_rank":9,"frequency_rank":10},{"strategy":"faster","a":"ALV","b":"HG=F","net":0.0350264959,"stress":0.0318722435,"trades":1,"net_rank":10,"frequency_rank":33},{"strategy":"faster","a":"CL=F","b":"BZ=F","net":0.0072888937,"stress":-0.0682088305,"trades":26,"net_rank":11,"frequency_rank":1},{"strategy":"faster","a":"VWAGY","b":"APTV","net":0.0066810673,"stress":-0.0245896671,"trades":9,"net_rank":12,"frequency_rank":6},{"strategy":"faster","a":"BZ=F","b":"HO=F","net":0.0008256452,"stress":-0.0167720474,"trades":6,"net_rank":13,"frequency_rank":14},{"strategy":"faster","a":"ALI=F","b":"NG=F","net":0.0,"stress":0.0,"trades":0,"net_rank":14,"frequency_rank":35},{"strategy":"faster","a":"CL=F","b":"HKD","net":0.0,"stress":0.0,"trades":0,"net_rank":14,"frequency_rank":35},{"strategy":"faster","a":"NG=F","b":"AA","net":0.0,"stress":0.0,"trades":0,"net_rank":14,"frequency_rank":35},{"strategy":"faster","a":"NG=F","b":"FCX","net":0.0,"stress":0.0,"trades":0,"net_rank":14,"frequency_rank":35},{"strategy":"faster","a":"APTV","b":"TIO=F","net":-0.0027220338,"stress":-0.0201452446,"trades":5,"net_rank":18,"frequency_rank":21},{"strategy":"faster","a":"BRL","b":"CAD","net":-0.0066556302,"stress":-0.0243478556,"trades":6,"net_rank":19,"frequency_rank":14},{"strategy":"faster","a":"CL=F","b":"NUE","net":-0.0101115495,"stress":-0.0266270779,"trades":5,"net_rank":20,"frequency_rank":21},{"strategy":"faster","a":"ALV","b":"STLD","net":-0.020322377,"stress":-0.043770271,"trades":6,"net_rank":21,"frequency_rank":14},{"strategy":"faster","a":"ALV","b":"SCCO","net":-0.0260253009,"stress":-0.0538658218,"trades":7,"net_rank":22,"frequency_rank":10},{"strategy":"faster","a":"NG=F","b":"BNO","net":-0.0282403184,"stress":-0.0372685996,"trades":3,"net_rank":23,"frequency_rank":28},{"strategy":"faster","a":"HRC=F","b":"CL=F","net":-0.0290173863,"stress":-0.0349932404,"trades":2,"net_rank":24,"frequency_rank":29},{"strategy":"faster","a":"ALV","b":"JPY","net":-0.0436696448,"stress":-0.057569065,"trades":4,"net_rank":25,"frequency_rank":26},{"strategy":"faster","a":"BZ=F","b":"NUE","net":-0.0440409697,"stress":-0.0599959169,"trades":5,"net_rank":26,"frequency_rank":21},{"strategy":"faster","a":"ALV","b":"CPER","net":-0.0519961192,"stress":-0.056022926,"trades":1,"net_rank":27,"frequency_rank":33},{"strategy":"faster","a":"NG=F","b":"STLD","net":-0.0628079894,"stress":-0.069231378,"trades":2,"net_rank":28,"frequency_rank":29},{"strategy":"faster","a":"NG=F","b":"JPY","net":-0.0748858959,"stress":-0.0919020695,"trades":6,"net_rank":29,"frequency_rank":14},{"strategy":"faster","a":"CL=F","b":"RB=F","net":-0.0819497004,"stress":-0.1091379268,"trades":10,"net_rank":30,"frequency_rank":4},{"strategy":"faster","a":"ALV","b":"FCX","net":-0.0973030693,"stress":-0.1057701551,"trades":2,"net_rank":31,"frequency_rank":29},{"strategy":"faster","a":"STLD","b":"FCX","net":-0.1068004827,"stress":-0.1266904517,"trades":6,"net_rank":32,"frequency_rank":14},{"strategy":"faster","a":"NIO","b":"ADNT","net":-0.1109256634,"stress":-0.1298468628,"trades":6,"net_rank":33,"frequency_rank":14},{"strategy":"faster","a":"ALV","b":"PL=F","net":-0.1266224483,"stress":-0.1459403458,"trades":6,"net_rank":34,"frequency_rank":14},{"strategy":"faster","a":"000270.KS","b":"ALV","net":-0.1299777884,"stress":-0.1444109683,"trades":4,"net_rank":35,"frequency_rank":26},{"strategy":"faster","a":"HG=F","b":"FCX","net":-0.144944641,"stress":-0.164523661,"trades":7,"net_rank":36,"frequency_rank":10},{"strategy":"faster","a":"HO=F","b":"NUE","net":-0.2443413515,"stress":-0.2573856751,"trades":5,"net_rank":37,"frequency_rank":21},{"strategy":"faster","a":"VWAGY","b":"6902.T","net":-0.2730203737,"stress":-0.300353452,"trades":10,"net_rank":38,"frequency_rank":4},{"strategy":"relaxed","a":"F","b":"ALV","net":0.4196915319,"stress":0.3983487157,"trades":4,"net_rank":1,"frequency_rank":6},{"strategy":"relaxed","a":"F","b":"PL=F","net":0.2675866786,"stress":0.2414040419,"trades":6,"net_rank":2,"frequency_rank":3},{"strategy":"relaxed","a":"ALV","b":"SCCO","net":0.1924972102,"stress":0.1691787735,"trades":4,"net_rank":3,"frequency_rank":6},{"strategy":"relaxed","a":"CL=F","b":"NUE","net":0.1293035758,"stress":0.1204292679,"trades":2,"net_rank":4,"frequency_rank":21},{"strategy":"relaxed","a":"GM","b":"CENX","net":0.1045525816,"stress":0.0664032057,"trades":8,"net_rank":5,"frequency_rank":2},{"strategy":"relaxed","a":"BZ=F","b":"NUE","net":0.0944419489,"stress":0.0822949633,"trades":3,"net_rank":6,"frequency_rank":12},{"strategy":"relaxed","a":"ALV","b":"STLD","net":0.0795141546,"stress":0.0675700027,"trades":3,"net_rank":7,"frequency_rank":12},{"strategy":"relaxed","a":"NG=F","b":"STLD","net":0.0677728566,"stress":0.0629802144,"trades":1,"net_rank":8,"frequency_rank":26},{"strategy":"relaxed","a":"NG=F","b":"JPY","net":0.0633715063,"stress":0.0507104437,"trades":4,"net_rank":9,"frequency_rank":6},{"strategy":"relaxed","a":"CL=F","b":"BZ=F","net":0.0526897546,"stress":0.0039262744,"trades":16,"net_rank":10,"frequency_rank":1},{"strategy":"relaxed","a":"VWAGY","b":"APTV","net":0.048696218,"stress":0.0278963106,"trades":5,"net_rank":11,"frequency_rank":4},{"strategy":"relaxed","a":"GM","b":"CPER","net":0.0252557509,"stress":0.0171722706,"trades":2,"net_rank":12,"frequency_rank":21},{"strategy":"relaxed","a":"HRC=F","b":"CL=F","net":0.0193002984,"stress":0.0130800025,"trades":2,"net_rank":13,"frequency_rank":21},{"strategy":"relaxed","a":"ALV","b":"7259.T","net":0.0172642656,"stress":-0.0062488474,"trades":4,"net_rank":14,"frequency_rank":6},{"strategy":"relaxed","a":"ALV","b":"CPER","net":0.0134168437,"stress":0.007545957,"trades":1,"net_rank":15,"frequency_rank":26},{"strategy":"relaxed","a":"DAN","b":"PL=F","net":0.0051944572,"stress":-0.0043311176,"trades":2,"net_rank":16,"frequency_rank":21},{"strategy":"relaxed","a":"ALV","b":"PL=F","net":0.0004784035,"stress":-0.0073095005,"trades":2,"net_rank":17,"frequency_rank":21},{"strategy":"relaxed","a":"ALI=F","b":"NG=F","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"ALV","b":"FCX","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"ALV","b":"HG=F","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"ALV","b":"INR","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"CL=F","b":"HKD","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"NG=F","b":"AA","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"NG=F","b":"FCX","net":0.0,"stress":0.0,"trades":0,"net_rank":18,"frequency_rank":32},{"strategy":"relaxed","a":"HO=F","b":"NUE","net":-0.0005662755,"stress":-0.004635683,"trades":1,"net_rank":25,"frequency_rank":26},{"strategy":"relaxed","a":"ALV","b":"JPY","net":-0.0045989813,"stress":-0.0096076912,"trades":1,"net_rank":26,"frequency_rank":26},{"strategy":"relaxed","a":"STLD","b":"FCX","net":-0.0089519552,"stress":-0.0234059052,"trades":3,"net_rank":27,"frequency_rank":12},{"strategy":"relaxed","a":"BZ=F","b":"HO=F","net":-0.0114593301,"stress":-0.0145164219,"trades":1,"net_rank":28,"frequency_rank":26},{"strategy":"relaxed","a":"BRL","b":"CAD","net":-0.0194006892,"stress":-0.0283007936,"trades":3,"net_rank":29,"frequency_rank":12},{"strategy":"relaxed","a":"GM","b":"HG=F","net":-0.0244545631,"stress":-0.034933294,"trades":3,"net_rank":30,"frequency_rank":12},{"strategy":"relaxed","a":"APTV","b":"TIO=F","net":-0.0559157184,"stress":-0.0645397427,"trades":3,"net_rank":31,"frequency_rank":12},{"strategy":"relaxed","a":"CL=F","b":"RB=F","net":-0.0672540387,"stress":-0.0781528689,"trades":4,"net_rank":32,"frequency_rank":6},{"strategy":"relaxed","a":"HG=F","b":"FCX","net":-0.0878029809,"stress":-0.100467461,"trades":4,"net_rank":33,"frequency_rank":6},{"strategy":"relaxed","a":"000270.KS","b":"ALV","net":-0.0903632747,"stress":-0.1018663476,"trades":3,"net_rank":34,"frequency_rank":12},{"strategy":"relaxed","a":"NIO","b":"ADNT","net":-0.1246638414,"stress":-0.1350082978,"trades":3,"net_rank":35,"frequency_rank":12},{"strategy":"relaxed","a":"NG=F","b":"BNO","net":-0.1498726711,"stress":-0.1532647119,"trades":1,"net_rank":36,"frequency_rank":26},{"strategy":"relaxed","a":"005380.KS","b":"FCX","net":-0.1780821188,"stress":-0.1897182314,"trades":3,"net_rank":37,"frequency_rank":12},{"strategy":"relaxed","a":"VWAGY","b":"6902.T","net":-0.1788316185,"stress":-0.1945909587,"trades":5,"net_rank":38,"frequency_rank":4}];
+    const byId = id => document.getElementById(id);
+    const pct = value => (100 * value).toFixed(2) + '%';
+    const pair = row => row.a + ' / ' + row.b;
+    function render() {
+      const rows = data.filter(row => row.strategy === byId('strategy').value);
+      const sortKey = byId('rank').value;
+      rows.sort((a, b) => a[sortKey] - b[sortKey] || b.net - a.net || b.trades - a.trades);
+      byId('rows').replaceChildren();
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        for (const value of [pair(row), row.net_rank, pct(row.net), row.frequency_rank, row.trades, pct(row.stress)]) {
+          const td = document.createElement('td');
+          td.textContent = value;
+          tr.append(td);
+        }
+        byId('rows').append(tr);
+      }
+      const plot = byId('plot');
+      plot.replaceChildren();
+      const yPosition = n => 100 * (.5 - n) / .9;
+      for (const n of [-.4, -.2, 0, .2, .4]) {
+        const line = document.createElement('div');
+        line.className = n === 0 ? 'scale zero' : 'scale';
+        line.style.top = yPosition(n) + '%';
+        const label = document.createElement('span');
+        label.textContent = Math.round(n * 100) + '%';
+        line.append(label);
+        plot.append(line);
+      }
+      for (const n of [0, 5, 10, 15, 20, 25]) {
+        const tick = document.createElement('span');
+        tick.className = 'tick';
+        tick.style.left = (n * 100 / 27) + '%';
+        tick.textContent = n;
+        plot.append(tick);
+      }
+      byId('detail').textContent = 'Completed trades on the horizontal axis. Select a dot for pair details.';
+      for (const row of rows) {
+        const dot = document.createElement('button');
+        dot.className = 'dot ' + (row.net > 0 ? 'gain' : row.net < 0 ? 'loss' : 'flat');
+        dot.style.left = (row.trades * 100 / 27) + '%';
+        dot.style.top = yPosition(row.net) + '%';
+        const detail = pair(row) + ' · ' + row.trades + ' trades · ' + pct(row.net) +
+          ' net · ' + pct(row.stress) + ' at higher costs';
+        dot.title = detail;
+        dot.setAttribute('aria-label', detail);
+        dot.onclick = () => { byId('detail').textContent = detail; };
+        plot.append(dot);
+      }
+    }
+    byId('strategy').onchange = byId('rank').onchange = render;
+    render();
+  </script>
+</body>
+</html>

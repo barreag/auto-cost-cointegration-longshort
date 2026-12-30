@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair profitability and frequency by period</title>
+<style>
+body{margin:8px auto;max-width:755px;font:14px/1.45 var(--font-sans,system-ui);color:var(--foreground,#18333d)}
+h2{margin:0;font-size:19px}p{margin:5px 0 9px;font-size:12px}
+select{margin:2px 4px 7px 0;border:1px solid var(--border,#adbec4);border-radius:5px;background:var(--card,#fff);color:inherit;font:inherit;padding:5px}
+.row{display:grid;grid-template-columns:82px 1fr 55px;gap:6px;align-items:center;height:28px;font-size:12px;font-variant-numeric:tabular-nums}
+.plot{height:9px;position:relative}
+.axis{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--border,#a5b5bc)}
+.bar{height:100%;position:absolute;border-radius:2px;background:#208374}.loss{background:#b65c47}
+b{text-align:right}
+.table{margin:10px 0 0;overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+th,td{border-bottom:1px solid var(--border,#d2dfe3);text-align:right;padding:5px 4px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h2>Pair profitability and frequency by period</h2>
+<select id="pair" aria-label="Pair and trading rules"></select>
+<select id="metric" aria-label="Chart measure">
+<option value="annualized_net">Annualized net</option>
+<option value="trades_per_year">Trades per year</option>
+</select>
+<p id="settings"></p>
+<div id="chart"></div>
+<div class="table"><table>
+<thead><tr><th>Period</th><th>Net</th><th>Higher costs</th><th>Trades</th><th>Trades/year</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id);
+const names={'GM / CENX':'GM / Century Aluminum','F / PL=F':'Ford / Platinum','CL=F / BZ=F':'WTI / Brent','F / ALV':'Ford / Autoliv'};
+const name=row=>row.a+' / '+row.b;
+const pct=n=>n===null?'—':(n*100).toFixed(2)+'%';
+const fmt=n=>n===null?'—':n.toFixed(1);
+const pairs=[...new Set(data.map(name))];
+el('pair').replaceChildren(...pairs.map(pair=>new Option(names[pair]||pair,pair)));
+function node(tag,text,cls) {
+  const element=document.createElement(tag);
+  element.textContent=text;
+  if(cls) element.className=cls;
+  return element;
+}
+function render() {
+  const selected=data.filter(row=>name(row)===el('pair').value);
+  const key=el('metric').value;
+  const config=selected[0];
+  el('settings').textContent=(config.strategy==='faster'?21:63)+'-session refit · '+config.formation+
+    '-session fit · '+config.z_window+'-session z-score '+(config.z_update==='daily'?'updated daily':'updated at refit');
+  const all=data.map(row=>row[key]).filter(value=>value!==null);
+  const lower=Math.min(0,...all),upper=Math.max(.01,...all);
+  const pos=v=>100*(v-lower)/(upper-lower);
+  el('chart').replaceChildren();
+  el('rows').replaceChildren();
+  for(const row of selected) {
+    const value=row[key];
+    const label=key==='annualized_net'?pct(value):fmt(value);
+    const line=node('div','','row');
+    const plot=node('div','','plot');
+    const axis=node('i','','axis');
+    axis.style.left=pos(0)+'%';
+    plot.append(axis);
+    if(value!==null) {
+      const bar=node('div','',value<0?'bar loss':'bar');
+      bar.style.left=pos(Math.min(0,value))+'%';
+      bar.style.width=Math.abs(pos(value)-pos(0))+'%';
+      plot.append(bar);
+    }
+    line.append(node('span',row.period),plot,node('b',label));
+    el('chart').append(line);
+    const tr=node('tr','');
+    const results=row.status==='ok'?[pct(row.net),pct(row.stress),row.trades,fmt(row.trades_per_year)]:['—','—','—','—'];
+    for(const v of [row.period,...results]) tr.append(node('td',v));
+    if(row.status!=='ok') tr.title=row.status;
+    el('rows').append(tr);
+  }
+}
+el('pair').onchange=el('metric').onchange=render;
+render();
+</script>
+</body>
+</html>

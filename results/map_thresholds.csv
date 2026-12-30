@@ -1,0 +1,7 @@
+scope,threshold,comparable,n_history,pair_history,global_q_history,n_recent,pair_recent,global_q_recent,repeated,positive_both,positive_fixed_direction
+all,0.05,2485,2850,228,0,2850,157,0,19,9,4
+all,0.1,2485,2850,413,2,2850,300,0,37,14,9
+all,0.2,2485,2850,851,9,2850,577,1,109,52,38
+OEM_supplier,0.05,396,494,20,0,494,26,0,1,1,1
+OEM_supplier,0.1,396,494,42,0,494,50,0,3,1,1
+OEM_supplier,0.2,396,494,92,0,494,105,0,16,8,5

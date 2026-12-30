@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long/short pair rankings</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 8px auto; max-width: 760px; color: var(--foreground, #182a34); font: 14px/1.5 var(--font-sans, system-ui); }
+    h2 { margin: 0; font-size: 20px; }
+    p { margin: 4px 0 10px; font-size: 13px; }
+    select { margin: 0 4px 0 0; font: inherit; color: inherit; background: var(--card, #fff); border: 1px solid var(--border, #b6c2c7); border-radius: 5px; padding: 5px; }
+    .plot { height: 218px; position: relative; margin: 10px 13px 28px 48px; border-left: 1px solid var(--border, #8998a0); border-bottom: 1px solid var(--border, #8998a0); }
+    .scale { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border, #d6dfe2); pointer-events: none; }
+    .scale.zero { border-color: var(--muted-foreground, #87949a); }
+    .scale span { position: absolute; right: 100%; padding-right: 4px; transform: translateY(-50%); white-space: nowrap; }
+    .tick { position: absolute; top: 100%; transform: translateX(-50%); }
+    .dot { position: absolute; transform: translate(-50%, -50%); border: 1px solid var(--background, white); border-radius: 50%; width: 12px; height: 12px; cursor: pointer; padding: 0; }
+    .dot:hover, .dot:focus-visible { outline: 2px solid currentColor; z-index: 1; }
+    .gain { background: var(--chart-2, #007d6a); }
+    .loss { background: var(--chart-1, #ab502b); }
+    .flat { background: var(--muted-foreground, #687e88); }
+    #detail { min-height: 39px; font-variant-numeric: tabular-nums; }
+    .table { overflow: auto; max-height: 345px; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 5px 7px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border, #d6dfe2); }
+    th { position: sticky; top: 0; background: var(--card, #fff); }
+    th:first-child, td:first-child { text-align: left; }
+  </style>
+</head>
+<body>
+  <h2>Long/short pair rankings</h2>
+  <p>38 pairs · January 2023 to December 24, 2026 · Cumulative return after modeled costs</p>
+  <label>
+    <select id="strategy" aria-label="Trading rules">
+      <option value="relaxed">20% cutoff</option>
+      <option value="baseline">10% cutoff</option>
+      <option value="faster">20% cutoff · faster refits and entries</option>
+    </select>
+  </label>
+  <label>
+    <select id="rank" aria-label="Rank pairs by">
+      <option value="net_rank">Rank by net return</option>
+      <option value="frequency_rank">Rank by completed trades</option>
+    </select>
+  </label>
+  <div class="plot" id="plot" aria-label="Net return by number of completed trades"></div>
+  <p id="detail" aria-live="polite">Select a dot for the pair, trade count and returns.</p>
+  <div class="table">
+    <table>
+      <thead><tr><th>Pair</th><th>Net rank</th><th>Net</th><th>Trade rank</th><th>Trades</th><th>Higher costs</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <script>
+    const data = __DATA__;
+    const byId = id => document.getElementById(id);
+    const pct = value => (100 * value).toFixed(2) + '%';
+    const pair = row => row.a + ' / ' + row.b;
+    function render() {
+      const rows = data.filter(row => row.strategy === byId('strategy').value);
+      const sortKey = byId('rank').value;
+      rows.sort((a, b) => a[sortKey] - b[sortKey] || b.net - a.net || b.trades - a.trades);
+      byId('rows').replaceChildren();
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        for (const value of [pair(row), row.net_rank, pct(row.net), row.frequency_rank, row.trades, pct(row.stress)]) {
+          const td = document.createElement('td');
+          td.textContent = value;
+          tr.append(td);
+        }
+        byId('rows').append(tr);
+      }
+      const plot = byId('plot');
+      plot.replaceChildren();
+      const yPosition = n => 100 * (.5 - n) / .9;
+      for (const n of [-.4, -.2, 0, .2, .4]) {
+        const line = document.createElement('div');
+        line.className = n === 0 ? 'scale zero' : 'scale';
+        line.style.top = yPosition(n) + '%';
+        const label = document.createElement('span');
+        label.textContent = Math.round(n * 100) + '%';
+        line.append(label);
+        plot.append(line);
+      }
+      for (const n of [0, 5, 10, 15, 20, 25]) {
+        const tick = document.createElement('span');
+        tick.className = 'tick';
+        tick.style.left = (n * 100 / 27) + '%';
+        tick.textContent = n;
+        plot.append(tick);
+      }
+      byId('detail').textContent = 'Completed trades on the horizontal axis. Select a dot for pair details.';
+      for (const row of rows) {
+        const dot = document.createElement('button');
+        dot.className = 'dot ' + (row.net > 0 ? 'gain' : row.net < 0 ? 'loss' : 'flat');
+        dot.style.left = (row.trades * 100 / 27) + '%';
+        dot.style.top = yPosition(row.net) + '%';
+        const detail = pair(row) + ' · ' + row.trades + ' trades · ' + pct(row.net) +
+          ' net · ' + pct(row.stress) + ' at higher costs';
+        dot.title = detail;
+        dot.setAttribute('aria-label', detail);
+        dot.onclick = () => { byId('detail').textContent = detail; };
+        plot.append(dot);
+      }
+    }
+    byId('strategy').onchange = byId('rank').onchange = render;
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+role,series,first,last,months,missing_within_range,url
+sheet,WPU101707,1982-06,2026-11,534,0,https://fred.stlouisfed.org/series/WPU101707
+bundles,WPU10121192,1996-06,2026-11,366,0,https://fred.stlouisfed.org/series/WPU10121192
+steel,WPU1017,1939-01,2026-11,1055,0,https://fred.stlouisfed.org/series/WPU1017
+scrap,WPU1012,1947-01,2026-11,959,0,https://fred.stlouisfed.org/series/WPU1012
+fx,EXBZUS,1995-01,2026-11,383,0,https://fred.stlouisfed.org/series/EXBZUS

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steel, scrap and USD/BRL scenarios</title>
+<style>
+body{font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#182e40);margin:8px auto;max-width:760px}
+h2{font-size:18px;margin:0 0 3px}p{font-size:13px;margin:5px 0 10px}
+form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+label,small{font-size:12px;color:var(--muted-foreground,#465767)}
+select,input{display:block;width:100%;height:32px;box-sizing:border-box;margin:3px 0 0}
+select{border:1px solid var(--border,#b4c4cd);border-radius:6px;padding:0 6px;background:var(--card,#fff);color:var(--foreground,#182e40);font-size:13px}
+output{font-weight:700;color:var(--foreground,#182e40)}
+#metric{max-width:260px}section{margin:14px 0;border-top:1px solid var(--border,#ced7dd);padding-top:10px}
+.row{display:grid;grid-template-columns:125px 1fr 62px;align-items:center;gap:8px;font-size:13px;margin:10px 0}
+.track{background:var(--secondary,#edf2f4);border-radius:3px}
+i{display:block;background:var(--chart-3,#527395);height:12px;border-radius:3px}
+.row:first-child i{background:var(--muted-foreground,#8c969e)}
+.row:last-child i{background:var(--chart-2,#008979)}
+b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:570px){form{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:115px 1fr 54px;gap:5px}}
+</style>
+</head>
+<body>
+<h2>Steel, scrap and USD/BRL</h2>
+<p>Change the assumed purchasing mix. All other spending stays flat in BRL.</p>
+<form id="mix">
+<label>Steel share <output id="shareValue">20%</output><input type="range" id="share" min="1" max="100" value="20"></label>
+<label>Scrap credit / steel bill<select id="credit"></select></label>
+<label>USD-linked share of both<select id="usd"></select></label>
+<label>Hedge coverage<select id="coverage"></select></label>
+<label>Cost per leg per quarter<select id="carry"></select></label>
+<label>Period (quarters)<select id="period"></select></label>
+</form>
+<section>
+<label>Net cost change as a share of prior gross spend
+<select id="metric">
+<option value="2">95th percentile</option>
+<option value="3">Average of worst 5%</option>
+<option value="4">Largest increase</option>
+<option value="0">Standard deviation</option>
+<option value="1">Mean absolute change</option>
+</select></label>
+<div id="chart" aria-live="polite"></div>
+<p id="delta"></p>
+</section>
+<small>Spread = long steel and short scrap. Net steel reduces the steel hedge by the scrap credit share. FX covers the net USD exposure. US price indexes and monthly BRL rates from FRED simulate contract changes. These are historical scenarios, not quotes or forecasts.</small>
+<script>
+const table=__TABLE__;
+const get=id=>document.getElementById(id);
+const pct=n=>(n*100).toFixed(2)+'%';
+const labels={open:'No hedge',steel:'Steel',steel_fx:'Steel + FX',net_steel_fx:'Net steel + FX',spread:'Spread',spread_fx:'Spread + FX'};
+for(const [i,id] of ['period','credit','usd','coverage','carry'].entries()){
+  const values=[...new Set(Object.keys(table).map(k=>k.split('/')[i]))];
+  for(const v of values){
+    const text=i===0?v:i===4?v+' bp':Math.round(100*v)+'%';
+    get(id).add(new Option(text,v));
+  }
+  get(id).selectedIndex=[1,2,1,1,1][i];
+}
+function update(){
+  const key=['period','credit','usd','coverage','carry'].map(id=>get(id).value).join('/');
+  const share=get('share').value/100;
+  get('shareValue').value=get('share').value+'%';
+  const data=table[key], metric=get('metric').value;
+  const values=Object.keys(labels).map(k=>data[k][metric]*share);
+  const max=Math.max(...values,1e-10);
+  get('chart').innerHTML=values.map((v,i)=>
+    '<div class="row"><span>'+Object.values(labels)[i]+'</span><div class="track"><i style="width:'+
+    (100*Math.max(0,v)/max)+'%"></i></div><b>'+pct(v)+'</b></div>').join('');
+  const d=(values[5]-values[2])*100;
+  get('delta').textContent=Math.abs(d)<.005?'Adding the scrap short changes this measure by less than 0.005 percentage points.':
+    'Adding the scrap short to steel + FX '+(d>0?'raises':'lowers')+' this measure by '+Math.abs(d).toFixed(2)+' percentage points.';
+}
+get('mix').oninput=update;
+get('metric').onchange=update;
+update();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cointegration and z-score lookbacks</title>
+  <style>
+    body { margin: 8px auto; max-width: 780px; color: var(--foreground,#182a35); font: 14px/1.45 var(--font-sans,system-ui); }
+    h2 { margin: 0; font-size: 19px; }
+    p { margin: 4px 0 9px; font-size: 12px; }
+    select { background: var(--card,#fff); color: inherit; border: 1px solid var(--border,#b4c2c9); border-radius: 5px; font: inherit; margin: 3px 3px 4px 0; padding: 5px; max-width: 98%; }
+    .grid { overflow: auto; }
+    table { border-collapse: separate; border-spacing: 3px; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th { line-height: 1.25; padding: 4px 2px; font-size: 12px; }
+    td { min-width: 50px; }
+    button { width: 100%; height: 39px; color: #162d37; border-radius: 3px; border: 1px solid transparent; font: inherit; font-weight: 620; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--ring,#176eb3); }
+    #detail { min-height: 40px; }
+  </style>
+</head>
+<body>
+  <h2>Cointegration and z-score lookbacks</h2>
+  <p>Rows show the fitting window. Columns show how many sessions set the z-score mean and standard deviation.</p>
+  <select id="strategy" aria-label="Trading rules">
+    <option value="relaxed">63-session refit · 38 pairs</option>
+    <option value="faster">21-session refit · 6 pairs</option>
+  </select>
+  <select id="pair" aria-label="Pair"></select>
+  <select id="metric" aria-label="Measure"></select>
+  <div class="grid">
+    <table>
+      <thead><tr><th>Fit</th><th>Same<br>as fit</th><th>63<br>at refit</th><th>126<br>at refit</th><th>63<br>daily</th><th>126<br>daily</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="detail" aria-live="polite"></p>
+  <script>
+    const [summary,scores] = [__DATA__];
+    const byId = id => document.getElementById(id);
+    const windows = [126,252,504];
+    const allMetrics = [['profitable_pairs','Profitable pairs'],['trades','Completed trades'],
+      ['mean_exits','Convergence exits'],['positive_on_all_calendars_after_higher_costs','Positive at higher costs on all calendars']];
+    const pairMetrics = [['net','Cumulative net return'],['trades','Completed trades'],
+      ['mean_exits','Convergence exits'],['min_calendar_stress','Worst calendar at higher costs']];
+    const pct = n => (100*n).toFixed(2)+'%';
+    const isReturn = key => key === 'net' || key === 'min_calendar_stress';
+    const pairName = row => row.a+' / '+row.b;
+    function options(select, values) {
+      const last = select.value;
+      select.replaceChildren(...values.map(([value,label]) => new Option(label,value)));
+      if (values.some(([value]) => value === last)) select.value = last;
+    }
+    function render() {
+      const strategy = byId('strategy').value;
+      const pairRows = scores.filter(row => row.strategy === strategy);
+      const pairs = [...new Set(pairRows.map(pairName))].sort();
+      options(byId('pair'), [['all','All tested pairs'],...pairs.map(pair => [pair,pair])]);
+      const pair = byId('pair').value;
+      const all = pair === 'all';
+      options(byId('metric'),all ? allMetrics : pairMetrics);
+      const metric = byId('metric').value;
+      const data = all ? summary.filter(row => row.strategy === strategy)
+        : pairRows.filter(row => pairName(row) === pair);
+      const max = Math.max(1e-6,...data.map(row => Math.abs(row[metric])));
+      const rows = byId('rows');
+      rows.replaceChildren();
+      for (const formation of windows) {
+        const tr = document.createElement('tr');
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = formation;
+        tr.append(heading);
+        for (const [update, n] of [['same',formation],['refit',63],['refit',126],['daily',63],['daily',126]]) {
+          const row = data.find(r => r.formation === formation && r.z_window === n &&
+            (update === 'same' ? r.z_update === 'refit' : r.z_update === update &&
+              (update === 'daily' || n < formation)));
+          const cell = document.createElement('td');
+          if (row) {
+            const value = row[metric];
+            const button = document.createElement('button');
+            button.textContent = isReturn(metric) ? pct(value) : value;
+            button.setAttribute('aria-label',formation+' fitting sessions, '+n+' z-score sessions, '+row.z_update+', '+button.textContent);
+            const alpha = .12 + .32 * Math.abs(value) / max;
+            button.style.background = value < 0 ? 'rgba(224,115,91,'+alpha+')' : 'rgba(68,171,153,'+alpha+')';
+            button.onclick = () => {
+              const description = formation+'-session fit · '+n+'-session z-score · '+row.z_update+' · '
+                +row.trades+' trades · '+row.mean_exits+' convergence exits · ';
+              byId('detail').textContent = description + (all
+                ? row.profitable_pairs+' of '+row.pairs+' profitable pairs'
+                : pct(row.net)+' net · '+pct(row.min_calendar_stress)+' on worst calendar at higher costs');
+            };
+            cell.append(button);
+          } else cell.textContent = '—';
+          tr.append(cell);
+        }
+        rows.append(tr);
+      }
+      byId('detail').textContent = 'Choose a cell for net return, trade count or convergence exits.';
+    }
+    for (const id of ['strategy','pair','metric']) byId(id).onchange = render;
+    render();
+  </script>
+</body>
+</html>

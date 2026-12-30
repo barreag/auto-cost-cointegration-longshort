@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixed and adaptive trading windows</title>
+<style>
+body{margin:8px auto;max-width:760px;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#20333c)}
+h2{margin:0 0 5px;font-size:19px}p{font-size:12px;margin:4px 0 9px}
+select{margin:2px 3px 8px 0;padding:5px;background:var(--card,#fff);color:inherit;border:1px solid var(--border,#aabdc5);border-radius:5px;font:inherit}
+.line{display:grid;grid-template-columns:128px 1fr 42px;gap:7px;align-items:center;height:28px;font-size:12px;font-variant-numeric:tabular-nums}
+.track{height:12px;position:relative}.bar{position:absolute;height:100%;border-radius:2px;background:#607c91}.adaptive{background:#1b8272}
+.axis{position:absolute;height:16px;top:-2px;border-left:1px solid var(--border,#a5b6bd)}.line b{text-align:right}
+.table{overflow:auto;margin-top:10px}table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 4px;border-bottom:1px solid var(--border,#dae3e7);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+</style>
+</head>
+<body>
+<h2>Fixed and adaptive trading windows</h2>
+<select id="period" aria-label="Evaluation period"></select>
+<select id="cohort" aria-label="Eligible pairs and periods">
+<option value="main_calendar">Matched main calendars</option>
+<option value="all_calendars">Matched across all calendars</option>
+</select>
+<select id="metric" aria-label="Chart measure">
+<option value="profitable_after_higher_costs">Positive after higher costs</option>
+<option value="trades">Completed trades</option>
+<option value="profitable_every_calendar">Positive on every calendar</option>
+<option value="median_annualized_net">Median annualized net</option>
+</select>
+<p id="cover"></p>
+<div id="chart"></div>
+<div class="table"><table>
+<thead><tr><th>Rule</th><th>Trades</th><th>Positive net</th><th>Higher costs</th><th>All calendars</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<script>
+const data=__DATA__;
+const names={fixed_long:'Fixed long',fixed_short:'Fixed short',adaptive_fit:'Adaptive fit',
+  adaptive_z:'Adaptive z-score',adaptive_both:'Adaptive fit and z-score'};
+const el=id=>document.getElementById(id);
+function node(tag,text,cls) {
+  const element=document.createElement(tag);
+  element.textContent=text;
+  if(cls)element.className=cls;
+  return element;
+}
+el('period').replaceChildren(...[...new Set(data.map(row=>row.period))].map(p=>new Option(p,p)));
+function render() {
+  const group=data.filter(r=>r.period===el('period').value && r.cohort===el('cohort').value);
+  const key=el('metric').value;
+  const values=group.map(row=>row[key]).filter(v=>v!==null);
+  const low=Math.min(0,...values),high=Math.max(.001,...values);
+  const position=v=>100*(v-low)/(high-low);
+  const pretty=v=>v===null?'—':key==='median_annualized_net'?(v*100).toFixed(2)+'%':v;
+  el('cover').textContent=group[0].observations+' matched pair-period results across '+group[0].pairs+' pairs.';
+  el('chart').replaceChildren();
+  el('rows').replaceChildren();
+  for(const row of group) {
+    const line=node('div','','line'), track=node('div','','track');
+    const axis=node('i','','axis');
+    axis.style.left=position(0)+'%';
+    track.append(axis);
+    if(row[key]!==null) {
+      const bar=node('i','','bar '+(row.mode.startsWith('adaptive')?'adaptive':''));
+      bar.style.left=position(Math.min(0,row[key]))+'%';
+      bar.style.width=Math.abs(position(row[key])-position(0))+'%';
+      track.append(bar);
+    }
+    line.append(node('span',names[row.mode]),track,node('b',pretty(row[key])));
+    el('chart').append(line);
+    const tr=node('tr','');
+    for(const field of [names[row.mode],row.trades,row.profitable_cases,row.profitable_after_higher_costs,row.profitable_every_calendar])
+      tr.append(node('td',field));
+    el('rows').append(tr);
+  }
+}
+for(const id of ['period','cohort','metric'])el(id).onchange=render;
+render();
+</script>
+</body>
+</html>

@@ -205,7 +205,7 @@ def _report(df, null, pos, wf, logp) -> str:
         "in both halves; beta same sign, within ×2 across halves). "
         "**Tier B** — raw min-p<0.05, fails ≥1 Tier A criterion. "
         "**Tier C** — rest. Tiers grade statistical evidence, not "
-        "tradability or CFO usefulness.",
+        "tradability or net profitability.",
         "",
         _md(crosstab.reset_index().rename(columns={"pair_type": "pair type"})),
         "",

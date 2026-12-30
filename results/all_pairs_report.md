@@ -16,7 +16,7 @@ Sample: 2015-01-01 .. 2026-12-28 (cached yfinance closes, FX normalised foreign-
 
 ## Tier classification (explicit criteria)
 
-**Tier A** — Bonferroni-342 p<0.05 AND FDR q<0.05 AND primary half-life 2–90d AND both directional betas in [0.2, 3] (degenerate-hedge guard) AND subsample persistence (min-p<0.10 in both halves; beta same sign, within ×2 across halves). **Tier B** — raw min-p<0.05, fails ≥1 Tier A criterion. **Tier C** — rest. Tiers grade statistical evidence, not tradability or CFO usefulness.
+**Tier A** — Bonferroni-342 p<0.05 AND FDR q<0.05 AND primary half-life 2–90d AND both directional betas in [0.2, 3] (degenerate-hedge guard) AND subsample persistence (min-p<0.10 in both halves; beta same sign, within ×2 across halves). **Tier B** — raw min-p<0.05, fails ≥1 Tier A criterion. **Tier C** — rest. Tiers grade statistical evidence, not tradability or net profitability.
 
 | pair type       |   A |   B |   C |   All |
 |:----------------|----:|----:|----:|------:|

@@ -1,0 +1,13 @@
+symbol,date,close,captured_utc,source
+BZ=F,2026-12-28,90.15000153,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/BZ=F?period1=1795996800&period2=1798651452&interval=1d
+BZ=F,2026-12-29,89.37000275,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/BZ=F?period1=1795996800&period2=1798651452&interval=1d
+CENX,2026-12-28,27.69000053,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/CENX?period1=1795996800&period2=1798651452&interval=1d
+CENX,2026-12-29,27.53000069,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/CENX?period1=1795996800&period2=1798651452&interval=1d
+CL=F,2026-12-28,79.88999939,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/CL=F?period1=1795996800&period2=1798651452&interval=1d
+CL=F,2026-12-29,78.93000031,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/CL=F?period1=1795996800&period2=1798651452&interval=1d
+GM,2026-12-28,90.83000183,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/GM?period1=1795996800&period2=1798651452&interval=1d
+GM,2026-12-29,90.62000275,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/GM?period1=1795996800&period2=1798651452&interval=1d
+RB=F,2026-12-28,2.416800022,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/RB=F?period1=1795996800&period2=1798651452&interval=1d
+RB=F,2026-12-29,2.419399977,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/RB=F?period1=1795996800&period2=1798651452&interval=1d
+SPY,2026-12-28,738.5800171,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/SPY?period1=1795996800&period2=1798651452&interval=1d
+SPY,2026-12-29,736.2700195,2026-12-30T17:24:12.255222+00:00,https://query1.finance.yahoo.com/v8/finance/chart/SPY?period1=1795996800&period2=1798651452&interval=1d

@@ -1,0 +1,23 @@
+{
+  "frozen_on": "2026-12-30",
+  "research_cutoff": "2026-12-24",
+  "first_signal": "2026-12-30",
+  "first_fill": "2026-12-31",
+  "market_symbol": "SPY",
+  "regime": {"volatility_sessions": 21, "reference_sessions": 252, "percentile": 0.75},
+  "cointegration_p": 0.20,
+  "beta_range": [0.2, 3.0],
+  "half_life_range": [2, 60],
+  "exit_z": 0.5,
+  "stop_z": 4.0,
+  "adaptive_short": {"formation": 126, "z_window": 42},
+  "fixed_short": {"formation": 126, "z_window": 63},
+  "normal_z_window": 63,
+  "base_cost": {"turnover_bps": 10, "annual_short_borrow": 0.02},
+  "higher_cost": {"turnover_bps": 25, "annual_short_borrow": 0.05},
+  "pairs": [
+    {"a": "GM", "b": "CENX", "formation": 504, "refit_sessions": 21, "entry_z": 1.5},
+    {"a": "CL=F", "b": "BZ=F", "formation": 252, "refit_sessions": 63, "entry_z": 2.0},
+    {"a": "CL=F", "b": "RB=F", "formation": 252, "refit_sessions": 63, "entry_z": 2.0}
+  ]
+}

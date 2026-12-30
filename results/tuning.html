@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four long/short pairs · Net return and frequency</title>
+<style>
+*{box-sizing:border-box}body{margin:8px auto;max-width:760px;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#192f3e);font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:0}p,small,label{font-size:12px;color:var(--muted-foreground,#496073)}p{margin:4px 0 12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{display:block;width:100%;margin:3px 0 8px;padding:6px;font:inherit;background:var(--card,#fff);color:var(--foreground,#182939);border:1px solid var(--border,#c6d1d6);border-radius:6px}
+section{border-top:1px solid var(--border,#d3dde1);margin-top:6px;padding:7px 0}
+.row{display:grid;grid-template-columns:78px 1fr 63px 46px;align-items:center;gap:5px;margin:4px 0;font-size:13px}
+.row b,.count{text-align:right}.plot{position:relative;height:13px;background:var(--secondary,#f0f3f5)}
+i{position:absolute;height:100%;background:var(--chart-2,#078079)}.original i{background:var(--muted-foreground,#8799a6)}
+.entry_only i{background:var(--chart-3,#5676cb)}em{position:absolute;width:1px;height:17px;top:-2px;background:var(--foreground,#172c3b);opacity:.4}
+.name{display:flex;justify-content:space-between;align-items:baseline}
+</style></head><body>
+<h2>Four pairs · Net returns and trade counts</h2>
+<p>January 2023 – December 24, 2026 · Cumulative returns on separate investments</p>
+<div class="controls">
+<label>Trading costs<select id="cost"><option value="net">Base · 10 bp, 2% borrow</option><option value="stress">High · 25 bp, 5% borrow</option></select></label>
+<label>Refit schedule<select id="phase"><option value="0">Original dates</option><option value="1">Shift by ⅓ window</option><option value="2">Shift by ⅔ window</option></select></label>
+</div>
+<div id="chart" aria-live="polite"></div>
+<small>Selected rules use 2016–2022 results. Entry only lowers the trigger from 2 to 1.5 standard deviations and is exploratory. Costs apply per unit traded plus annual borrow on short stocks and funds. No futures roll costs. Both Lear pairs share exposure.</small>
+<script>
+const data=[{"pair":"LEA\/CPER","role":"original","phase":0,"trades":4,"net":0.16162831,"stress":0.13921725,"max_drawdown":-0.03891084,"without_best":0.08800196},{"pair":"LEA\/CPER","role":"original","phase":1,"trades":2,"net":0.01696885,"stress":0.00797904,"max_drawdown":-0.0438883,"without_best":-0.00757311},{"pair":"LEA\/CPER","role":"original","phase":2,"trades":1,"net":0.00843724,"stress":0.00268219,"max_drawdown":-0.03448501,"without_best":0.0},{"pair":"LEA\/CPER","role":"selected","phase":0,"trades":9,"net":0.1317989,"stress":0.09402191,"max_drawdown":-0.05202737,"without_best":0.03745842},{"pair":"LEA\/CPER","role":"selected","phase":1,"trades":8,"net":0.18654087,"stress":0.15191341,"max_drawdown":-0.04513965,"without_best":0.08831308},{"pair":"LEA\/CPER","role":"selected","phase":2,"trades":8,"net":0.02025462,"stress":-0.00915048,"max_drawdown":-0.05398304,"without_best":0.00533323},{"pair":"LEA\/CPER","role":"entry_only","phase":0,"trades":5,"net":0.25809542,"stress":0.22944192,"max_drawdown":-0.04756494,"without_best":0.15322756},{"pair":"LEA\/CPER","role":"entry_only","phase":1,"trades":3,"net":0.02207566,"stress":0.00969494,"max_drawdown":-0.03960509,"without_best":-0.00258954},{"pair":"LEA\/CPER","role":"entry_only","phase":2,"trades":4,"net":0.14353819,"stress":0.12545932,"max_drawdown":-0.03444502,"without_best":0.04859161},{"pair":"LEA\/HG=F","role":"original","phase":0,"trades":3,"net":0.10534647,"stress":0.09138068,"max_drawdown":-0.04914322,"without_best":0.01330757},{"pair":"LEA\/HG=F","role":"original","phase":1,"trades":2,"net":0.01075368,"stress":0.00478431,"max_drawdown":-0.04811644,"without_best":-0.01050565},{"pair":"LEA\/HG=F","role":"original","phase":2,"trades":1,"net":-0.00019418,"stress":-0.00293651,"max_drawdown":-0.03333394,"without_best":0.0},{"pair":"LEA\/HG=F","role":"selected","phase":0,"trades":6,"net":0.25307651,"stress":0.22605316,"max_drawdown":-0.0451331,"without_best":0.1445666},{"pair":"LEA\/HG=F","role":"selected","phase":1,"trades":3,"net":0.05241513,"stress":0.04097709,"max_drawdown":-0.07054524,"without_best":-0.00679332},{"pair":"LEA\/HG=F","role":"selected","phase":2,"trades":4,"net":0.13976352,"stress":0.12670149,"max_drawdown":-0.03323061,"without_best":0.04156834},{"pair":"LEA\/HG=F","role":"entry_only","phase":0,"trades":5,"net":0.2323805,"stress":0.20910008,"max_drawdown":-0.0451331,"without_best":0.12566276},{"pair":"LEA\/HG=F","role":"entry_only","phase":1,"trades":2,"net":-0.00679332,"stress":-0.01266008,"max_drawdown":-0.07054524,"without_best":-0.02768358},{"pair":"LEA\/HG=F","role":"entry_only","phase":2,"trades":4,"net":0.13976352,"stress":0.12670149,"max_drawdown":-0.03323061,"without_best":0.04156834},{"pair":"CL=F\/BZ=F","role":"original","phase":0,"trades":15,"net":0.04587146,"stress":0.00037984,"max_drawdown":-0.03743549,"without_best":0.01279236},{"pair":"CL=F\/BZ=F","role":"original","phase":1,"trades":13,"net":0.06102488,"stress":0.02079861,"max_drawdown":-0.034602,"without_best":0.03458364},{"pair":"CL=F\/BZ=F","role":"original","phase":2,"trades":15,"net":0.09607462,"stress":0.04867108,"max_drawdown":-0.02575391,"without_best":0.06881778},{"pair":"CL=F\/BZ=F","role":"selected","phase":0,"trades":18,"net":0.05657077,"stress":0.00148784,"max_drawdown":-0.03466893,"without_best":0.02315327},{"pair":"CL=F\/BZ=F","role":"selected","phase":1,"trades":15,"net":0.05573644,"stress":0.01026636,"max_drawdown":-0.02785945,"without_best":0.03113559},{"pair":"CL=F\/BZ=F","role":"selected","phase":2,"trades":16,"net":0.08572019,"stress":0.03499123,"max_drawdown":-0.01672898,"without_best":0.05342007},{"pair":"CL=F\/BZ=F","role":"entry_only","phase":0,"trades":17,"net":0.01115957,"stress":-0.03907437,"max_drawdown":-0.05273739,"without_best":-0.01985861},{"pair":"CL=F\/BZ=F","role":"entry_only","phase":1,"trades":15,"net":0.04640244,"stress":0.00072699,"max_drawdown":-0.03902739,"without_best":0.0203256},{"pair":"CL=F\/BZ=F","role":"entry_only","phase":2,"trades":20,"net":0.05534392,"stress":-0.00541038,"max_drawdown":-0.03094578,"without_best":0.02909996},{"pair":"MGA\/BWA","role":"original","phase":0,"trades":2,"net":0.07537347,"stress":0.0635608,"max_drawdown":-0.05522282,"without_best":0.02442462},{"pair":"MGA\/BWA","role":"original","phase":1,"trades":0,"net":0.0,"stress":0.0,"max_drawdown":0.0,"without_best":0.0},{"pair":"MGA\/BWA","role":"original","phase":2,"trades":0,"net":0.0,"stress":0.0,"max_drawdown":0.0,"without_best":0.0},{"pair":"MGA\/BWA","role":"selected","phase":0,"trades":0,"net":0.0,"stress":0.0,"max_drawdown":0.0,"without_best":0.0},{"pair":"MGA\/BWA","role":"selected","phase":1,"trades":1,"net":0.02538334,"stress":0.02059304,"max_drawdown":-0.02974062,"without_best":0.0},{"pair":"MGA\/BWA","role":"selected","phase":2,"trades":1,"net":0.0412575,"stress":0.03637837,"max_drawdown":-0.04284115,"without_best":0.0},{"pair":"MGA\/BWA","role":"entry_only","phase":0,"trades":3,"net":0.1128359,"stress":0.09719058,"max_drawdown":-0.05522282,"without_best":0.06011217},{"pair":"MGA\/BWA","role":"entry_only","phase":1,"trades":0,"net":0.0,"stress":0.0,"max_drawdown":0.0,"without_best":0.0},{"pair":"MGA\/BWA","role":"entry_only","phase":2,"trades":0,"net":0.0,"stress":0.0,"max_drawdown":0.0,"without_best":0.0}];
+const names={'LEA/HG=F':'Lear / copper futures','LEA/CPER':'Lear / copper fund','CL=F/BZ=F':'WTI / Brent','MGA/BWA':'Magna / BorgWarner'};
+const labels={original:'Original',selected:'Selected',entry_only:'Entry only'};
+const el=id=>document.getElementById(id);
+function render(){
+ const metric=el('cost').value, phase=+el('phase').value;
+ const rows=data.filter(r=>r.phase===phase);
+ const min=Math.min(0,...rows.map(r=>r[metric])), max=Math.max(.01,...rows.map(r=>r[metric]));
+ const scale=100/(max-min), zero=-min*scale;
+ el('chart').innerHTML=Object.entries(names).map(([key,name])=>{
+   const lines=rows.filter(r=>r.pair===key).map(r=>{
+     const x=r[metric], value=(x>0?'+':'')+(100*x).toFixed(2)+'%';
+     return '<div class="row '+r.role+'"><span>'+labels[r.role]+'</span><div class="plot"><i style="left:'+(zero+Math.min(0,x)*scale)+'%;width:'+Math.abs(x)*scale+'%"></i><em style="left:'+zero+'%"></em></div><b>'+value+'</b><span class="count">'+r.trades+'</span></div>';
+   }).join('');
+   return '<section><div class="name"><strong>'+name+'</strong><small>Net return · Trades</small></div>'+lines+'</section>';
+ }).join('');
+}
+el('phase').onchange=el('cost').onchange=render;render();
+</script></body></html>

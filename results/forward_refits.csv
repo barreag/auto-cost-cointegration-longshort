@@ -1,0 +1,10 @@
+segment,a,b,mode,asof,high_vol,spy_vol,cutoff,formation,z_window,eligible
+bridge,GM,CENX,fixed_long,2026-12-24,True,0.207194151,0.1624342652,504,63,False
+bridge,GM,CENX,fixed_short,2026-12-24,True,0.207194151,0.1624342652,126,63,False
+bridge,GM,CENX,adaptive,2026-12-24,True,0.207194151,0.1624342652,126,42,False
+bridge,CL=F,BZ=F,fixed_long,2026-12-24,True,0.207194151,0.1624342652,252,63,True
+bridge,CL=F,BZ=F,fixed_short,2026-12-24,True,0.207194151,0.1624342652,126,63,False
+bridge,CL=F,BZ=F,adaptive,2026-12-24,True,0.207194151,0.1624342652,126,42,False
+bridge,CL=F,RB=F,fixed_long,2026-12-24,True,0.207194151,0.1624342652,252,63,False
+bridge,CL=F,RB=F,fixed_short,2026-12-24,True,0.207194151,0.1624342652,126,63,False
+bridge,CL=F,RB=F,adaptive,2026-12-24,True,0.207194151,0.1624342652,126,42,False

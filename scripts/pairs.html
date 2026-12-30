@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto supply chain | Long and short results</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:780px;margin:8px auto;color:var(--foreground,#162e3b);font:14px/1.4 var(--font-sans,system-ui);font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:0 0 5px}p,small{font-size:12px;color:var(--muted-foreground,#536978);margin:4px 0 10px}
+select{width:100%;font:inherit;background:var(--card,#fff);color:inherit;padding:7px;border:1px solid var(--border,#b5c4cb);border-radius:6px}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+#stats b{display:block;font-size:18px}
+svg{display:block;width:100%;height:178px;overflow:visible}
+text{fill:currentColor;font-size:11px}
+#trades{max-height:170px;overflow:auto;margin-bottom:9px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:5px;border-bottom:1px solid var(--border,#d7e0e2);white-space:nowrap}
+th{position:sticky;top:0;background:var(--card,#fff)}
+td:last-child,th:last-child{text-align:right}
+#caption{margin:10px 0}
+@media(max-width:500px){#stats{grid-template-columns:repeat(2,1fr)}td,th{padding:4px 2px;font-size:12px}}
+</style></head><body>
+<h2>Auto supply chain · Long and short results</h2>
+<p>2016–2026 · 57 pairs ranked by net return, plus two copper fund checks</p>
+<select id="picker" aria-label="Choose a pair"></select>
+<div id="stats"></div>
+<strong>Growth of $100 after modeled costs</strong>
+<svg id="plot" role="img" aria-label="Monthly net equity curve with a January 2023 split"></svg>
+<div id="caption"></div>
+<div id="trades"></div>
+<small>Latest exits first. Net deducts 10 bp per unit of turnover and 2% annual stock or fund borrow. Stress uses 25 bp and 5%. Continuous futures omit actual roll costs. No pair passed every check.</small>
+<script>
+const rows=__DATA__;
+const el=id=>document.getElementById(id);
+const pct=x=>(100*x).toFixed(1)+'%';
+const picker=el('picker');
+rows.forEach((r,i)=>picker.add(new Option(r.name+' · '+pct(r.net)+' · '+r.trades.length+' trades',i)));
+function draw(){
+ const r=rows[picker.selectedIndex], a=r.monthly, w=el('plot').clientWidth||360;
+ const top=Math.max(101,...a),bot=Math.min(99,...a);
+ const X=i=>42+(w-54)*i/(a.length-1),Y=v=>15+(top-v)*126/(top-bot);
+ const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'">'+t+'</text>';
+ const line=(x,y,x2,y2)=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="currentColor" opacity=".22" stroke-dasharray="4 3"/>';
+ const points=a.map((v,i)=>X(i)+','+Y(v)).join(' ');
+ el('plot').innerHTML=line(42,Y(100),w-10,Y(100))+line(X(84),8,X(84),146)+
+ label(0,19,'$'+top.toFixed(0))+label(0,145,'$'+bot.toFixed(0))+
+ label(36,165,'2016')+label(X(84)-14,165,'2023')+label(w-35,165,'2026')+
+ '<polyline fill="none" stroke="var(--chart-2,#008975)" stroke-width="2.4" stroke-linejoin="round" points="'+points+'"/>';
+ el('stats').innerHTML=[['Gross',r.gross],['Net',r.net],['Stressed net',r.stress],['Max drawdown',r.dd]].map(([k,v])=>'<div><small>'+k+'</small><b>'+pct(v)+'</b></div>').join('');
+ el('caption').textContent=r.wins+' wins in '+r.trades.length+' trades. Through 2022, '+pct(r.early)+' from '+r.n+' trades. Since 2023, '+pct(r.late)+' from '+(r.trades.length-r.n)+' trades.';
+ el('trades').innerHTML=r.trades.length?'<table><thead><tr><th>Entry</th><th>Long</th><th>Short</th><th>Exit</th><th>Net</th></tr></thead><tbody>'+r.trades.map(([d,l,s,e,v])=>'<tr><td>'+d+'</td><td>'+l+'</td><td>'+s+'</td><td>'+e+'</td><td>'+pct(v)+'</td></tr>').join('')+'</tbody></table>':'No trades';
+}
+picker.onchange=draw;window.onresize=draw;draw();
+</script></body></html>

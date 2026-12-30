@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steel budget simulator</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:800px;margin:8px auto;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#112b38);font-variant-numeric:tabular-nums}
+h2{font-size:19px;margin:0}p{margin:5px 0 12px}
+small,label{color:var(--muted-foreground,#486270);font-size:12px}
+form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+select,input{width:100%;height:30px;display:block;margin:3px 0 0;accent-color:var(--chart-2,#007f78)}
+select,input[type=number],button{border:1px solid var(--border,#bdcbd1);background:var(--card,#fff);color:var(--foreground,#163440);border-radius:6px;font:inherit;padding:4px}
+button{cursor:pointer;font-size:12px;padding:4px 10px}
+output{float:right;color:var(--foreground,#153949);font-weight:650}
+header,.line{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.line{border-top:1px solid var(--border,#cfdbdf);margin-top:12px;padding:10px 0}
+.line select{font-size:12px;width:51%;margin:0}
+#sizing{margin:12px 0 0;font-size:13px}
+.row{display:grid;grid-template-columns:118px 1fr 63px;align-items:center;gap:7px;margin:8px 0;font-size:13px}
+.track{background:var(--secondary,#eaf0f3);border-radius:3px}
+i{display:block;background:var(--chart-3,#567492);height:12px;border-radius:3px}
+.row:first-child i{background:var(--muted-foreground,#849499)}
+.row:last-child i{background:var(--chart-2,#007f78)}
+b{text-align:right}
+#result{font-weight:600;margin:12px 0}
+.stress{display:grid;grid-template-columns:1.7fr 1fr 1fr;text-align:right;gap:5px;margin-bottom:10px;font-size:13px}
+.stress span:nth-child(3n+1){text-align:left}
+@media(max-width:560px){form{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:106px 1fr 55px;gap:4px}.line{font-size:13px}.stress{font-size:12px}}
+</style>
+</head>
+<body>
+<header><h2>Steel budget simulator</h2><button type="button" id="reset">Reset</button></header>
+<p>2015 Q1 – __END__ · Quarterly change as a share of planned gross spend</p>
+<form id="inputs">
+<label>Gross budget (R$ million)<input type="number" min="0.01" step="any" value="100" id="budget"></label>
+<label>Steel spend <output id="wVal"></output><input type="range" min="1" max="100" value="20" id="w"></label>
+<label>Scrap credit / steel <output id="rVal"></output><input type="range" min="0" max="30" step="1" value="10" id="r"></label>
+<label>USD-linked share <output id="uVal"></output><input type="range" min="0" max="100" step="5" value="50" id="u"></label>
+<label>Actual / plan volume <output id="vVal"></output><input type="range" min="50" max="150" step="5" value="100" id="v"></label>
+<label>Cost per quarter (bp)<select id="bps"><option>0</option><option selected>25</option><option>100</option></select></label>
+<label>Long steel <output id="lVal"></output><input type="range" min="0" max="100" step="5" value="100" id="l"></label>
+<label>Short scrap <output id="kVal"></output><input type="range" min="0" max="100" step="5" value="0" id="k"></label>
+<label>Net FX cover <output id="hVal"></output><input type="range" min="0" max="100" step="5" value="100" id="h"></label>
+</form>
+<div id="sizing"></div>
+<div class="line"><strong>Historical replay</strong><select id="measure" aria-label="Risk metric">
+<option>Root mean square error</option><option selected>95th percentile</option><option>Worst 5% average</option><option>Worst increase</option><option>Mean absolute error</option>
+</select></div>
+<div id="chart"></div>
+<div id="result" aria-live="polite"></div>
+<div class="line"><strong>Stress tests</strong><small>Assumed shocks</small></div>
+<div class="stress" id="stress"></div>
+<small>Illustrative US producer price indexes and USD/BRL from FRED. Positive values mean higher costs. Volume changes physical exposure only, excluding the cost of extra units. Hedge sizes stay at plan. Other spending stays flat. The 100% spread includes FX coverage. No live prices or orders.</small>
+<script>
+const historyRows=__QUARTERS__, stressData=__STRESSES__;
+const el=id=>document.getElementById(id);
+const pct=x=>(100*x).toFixed(2)+'%';
+const money=n=>'R$'+n.toFixed(2)+'m';
+const labels=['No hedge','75% steel + FX','100% steel + FX','100% spread','Your mix'];
+const shocks=['Sheet premium','Scrap collapse','Scrap mismatch','BRL weakens','Joint squeeze','Steel reversal'];
+function calculate([s,b,m,a,x],[l,k,h],{w,r,u,v,bps}){
+  const f=x*u;
+  const physical=(s-r*b)*(1+f)+(1-r)*f;
+  const hedge=(l*m-r*k*a)*(1+f)+h*(1-r)*f;
+  return w*(v*physical-hedge+(l+r*k+h*(1-r)*u)*bps/10000);
+}
+function risk(arr){
+  const a=arr.slice().sort((x,y)=>x-y), n=a.length;
+  const avg=xs=>xs.reduce((a,b)=>a+b,0)/xs.length;
+  const i=.95*(n-1), j=Math.floor(i);
+  return [Math.sqrt(avg(a.map(x=>x*x))),a[j]+(i-j)*(a[j+1]-a[j]),
+          avg(a.slice(-Math.ceil(n*.05))),a[n-1],avg(a.map(Math.abs))];
+}
+function update(){
+  const params={bps:+el('bps').value};
+  for(const id of ['w','r','u','v','l','k','h']){
+    params[id]=el(id).value/100;
+    el(id+'Val').value=el(id).value+'%';
+  }
+  const {w,r,u,v,l,k,h}=params, budget=+el('budget').value;
+  const valid=Number.isFinite(budget)&&budget>0;
+  const amounts=[l,r*k,h*(1-r)*u].map(x=>money(x*w*budget));
+  el('sizing').textContent=valid?'Hedge amounts at plan · Steel '+amounts[0]+' · Scrap '+amounts[1]+' · FX '+amounts[2]:'Enter a positive gross budget.';
+  if(l>v||(k>v&&r>0)||(h>v&&u>0)) el('sizing').textContent+=' Coverage exceeds actual volume on at least one leg.';
+  const custom=[l,k,h], policies=[[0,0,0],[.75,0,.75],[1,0,1],[1,1,1],custom];
+  const metric=el('measure').selectedIndex;
+  const values=policies.map(c=>risk(historyRows.map(row=>calculate(row,c,params)))[metric]);
+  const top=Math.max(...values.map(Math.abs),1e-9);
+  el('chart').innerHTML=values.map((x,i)=>'<div class="row"><span>'+labels[i]+'</span><div class="track"><i style="width:'+100*Math.abs(x)/top+'%"></i></div><b>'+pct(x)+'</b></div>').join('');
+  el('result').textContent=valid?'Your mix · '+money(values[4]*budget)+' versus '+money(values[0]*budget)+' unhedged on this measure.':'';
+  el('stress').innerHTML='<span>Scenario</span><b>Unhedged</b><b>Your mix</b>'+stressData.data.map((row,i)=>'<span>'+shocks[i]+'</span><span>'+pct(calculate(row,policies[0],params))+'</span><span>'+pct(calculate(row,custom,params))+'</span>').join('');
+}
+el('inputs').oninput=update;
+el('inputs').onsubmit=e=>e.preventDefault();
+el('measure').onchange=update;
+el('reset').onclick=()=>{el('inputs').reset();el('measure').selectedIndex=1;update()};
+update();
+</script>
+</body>
+</html>

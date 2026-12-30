@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four long/short pairs · Net return and frequency</title>
+<style>
+*{box-sizing:border-box}body{margin:8px auto;max-width:760px;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#192f3e);font-variant-numeric:tabular-nums}
+h2{font-size:18px;margin:0}p,small,label{font-size:12px;color:var(--muted-foreground,#496073)}p{margin:4px 0 12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select{display:block;width:100%;margin:3px 0 8px;padding:6px;font:inherit;background:var(--card,#fff);color:var(--foreground,#182939);border:1px solid var(--border,#c6d1d6);border-radius:6px}
+section{border-top:1px solid var(--border,#d3dde1);margin-top:6px;padding:7px 0}
+.row{display:grid;grid-template-columns:78px 1fr 63px 46px;align-items:center;gap:5px;margin:4px 0;font-size:13px}
+.row b,.count{text-align:right}.plot{position:relative;height:13px;background:var(--secondary,#f0f3f5)}
+i{position:absolute;height:100%;background:var(--chart-2,#078079)}.original i{background:var(--muted-foreground,#8799a6)}
+.entry_only i{background:var(--chart-3,#5676cb)}em{position:absolute;width:1px;height:17px;top:-2px;background:var(--foreground,#172c3b);opacity:.4}
+.name{display:flex;justify-content:space-between;align-items:baseline}
+</style></head><body>
+<h2>Four pairs · Net returns and trade counts</h2>
+<p>January 2023 – December 24, 2026 · Cumulative returns on separate investments</p>
+<div class="controls">
+<label>Trading costs<select id="cost"><option value="net">Base · 10 bp, 2% borrow</option><option value="stress">High · 25 bp, 5% borrow</option></select></label>
+<label>Refit schedule<select id="phase"><option value="0">Original dates</option><option value="1">Shift by ⅓ window</option><option value="2">Shift by ⅔ window</option></select></label>
+</div>
+<div id="chart" aria-live="polite"></div>
+<small>Selected rules use 2016–2022 results. Entry only lowers the trigger from 2 to 1.5 standard deviations and is exploratory. Costs apply per unit traded plus annual borrow on short stocks and funds. No futures roll costs. Both Lear pairs share exposure.</small>
+<script>
+const data=__DATA__;
+const names={'LEA/HG=F':'Lear / copper futures','LEA/CPER':'Lear / copper fund','CL=F/BZ=F':'WTI / Brent','MGA/BWA':'Magna / BorgWarner'};
+const labels={original:'Original',selected:'Selected',entry_only:'Entry only'};
+const el=id=>document.getElementById(id);
+function render(){
+ const metric=el('cost').value, phase=+el('phase').value;
+ const rows=data.filter(r=>r.phase===phase);
+ const min=Math.min(0,...rows.map(r=>r[metric])), max=Math.max(.01,...rows.map(r=>r[metric]));
+ const scale=100/(max-min), zero=-min*scale;
+ el('chart').innerHTML=Object.entries(names).map(([key,name])=>{
+   const lines=rows.filter(r=>r.pair===key).map(r=>{
+     const x=r[metric], value=(x>0?'+':'')+(100*x).toFixed(2)+'%';
+     return '<div class="row '+r.role+'"><span>'+labels[r.role]+'</span><div class="plot"><i style="left:'+(zero+Math.min(0,x)*scale)+'%;width:'+Math.abs(x)*scale+'%"></i><em style="left:'+zero+'%"></em></div><b>'+value+'</b><span class="count">'+r.trades+'</span></div>';
+   }).join('');
+   return '<section><div class="name"><strong>'+name+'</strong><small>Net return · Trades</small></div>'+lines+'</section>';
+ }).join('');
+}
+el('phase').onchange=el('cost').onchange=render;render();
+</script></body></html>

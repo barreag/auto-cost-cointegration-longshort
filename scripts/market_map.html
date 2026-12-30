@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Automotive markets · Pair explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:8px auto;max-width:1250px;font:14px/1.4 var(--font-sans,system-ui);font-variant-numeric:tabular-nums;color:var(--foreground,#172f40)}
+h2{font-size:19px;margin:0}small,label,p{font-size:12px;color:var(--muted-foreground,#506270)}p{margin:4px 0 10px}
+#controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+select,button{color:var(--foreground,#172f40);border:1px solid var(--border,#cad3df);background:var(--card,#fff);padding:6px 4px;border-radius:5px;font-size:13px;cursor:pointer}
+select{display:block;width:100%;margin-top:3px;height:32px}
+#matrix{position:relative;overflow:auto;max-height:480px;isolation:isolate;border-bottom:1px solid var(--border,#cad3df)}
+table{border-spacing:1px;font-size:12px;line-height:1.15;width:100%}
+th{background:var(--card,#fff);padding:5px;text-align:right;position:sticky;left:0;white-space:nowrap;z-index:1}
+thead th{top:0;left:auto;text-align:center;z-index:2;vertical-align:bottom;min-width:45px}
+thead th:first-child{left:0;z-index:3;min-width:86px}
+td{text-align:center;padding:0;min-width:45px}
+td button{border:none;border-radius:1px;width:100%;height:28px;font-size:12px;padding:0;font-variant-numeric:tabular-nums}
+td button:hover,td button:focus-visible,td button[aria-pressed=true]{outline:2px solid #ed8c12;outline-offset:-2px}
+#bars{display:flex;gap:12px;margin:5px 0 9px}#bars div{flex:1;font-size:12px}
+#bars i{height:6px;display:block;background:var(--chart-2,#267c79);border-radius:3px;margin-top:3px}
+#filters{display:flex;align-items:end;gap:12px}#filters select{height:29px}#legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;margin:9px 0}
+#legend i{display:inline-block;width:15px;height:11px;vertical-align:middle;margin-right:3px;border-radius:2px}
+#detail{margin:10px 0;border-left:3px solid #ed8c12;padding-left:10px;line-height:1.55}
+#detail strong{font-size:14px}#detail div{font-size:13px}
+#quick{display:flex;gap:5px;flex-wrap:wrap}#quick button{font-size:12px;padding:4px 6px}
+@media(max-width:610px){#controls{grid-template-columns:1fr 1fr}#matrix{max-height:392px}td,thead th{min-width:40px}thead th:first-child{min-width:72px}th,td button{font-size:11px}}
+</style></head>
+<body>
+<h2 id="title">Automotive markets · Pair explorer</h2>
+<p id="intro"></p>
+<small>Pairs with positive slopes passing in both 2015–22 and 2023–26 using the same regression direction</small>
+<div id="bars"></div>
+<div id="controls">
+<label id="rowLabel">Rows<select id="rows"></select></label>
+<label id="colLabel">Columns<select id="cols"></select></label>
+<label>Measure<select id="measure"><option value="0">Daily correlation</option><option value="1">Weekly correlation</option><option value="2">Cointegration · p</option><option value="3">Cointegration · q</option></select></label>
+<label>History through Dec 2026<select id="period"><option value="0">Available since 2015</option><option value="1">Since 2023</option></select></label>
+</div>
+<div id="filters"><label>Highlight pair p or global q
+<select id="limit"><option value="1">Show all</option><option value=".05">≤ 5%</option><option value=".1">≤ 10%</option><option value=".2">≤ 20%</option></select></label>
+<small id="hits"></small></div>
+<div id="legend"></div>
+<div id="matrix"></div>
+<div id="detail" aria-live="polite"></div>
+<div id="quick"></div>
+<p id="note"></p>
+<script>
+const model=__MODEL__;
+const el=id=>document.getElementById(id),{names,groups,data,focus}=model;
+el('bars').innerHTML=model.counts.map(([cutoff,n])=>
+ '<div>'+Math.round(100*cutoff)+'% · <b>'+n+'</b><i style="width:'+100*n/Math.max(1,model.counts[2][1])+'%"></i></div>').join('');
+const all=Object.keys(names);
+const key=(a,b)=>[a,b].sort().join('|');
+const options=['All',...Object.keys(groups)];
+function members(group){return group==='All'?all:groups[group]}
+for (const id of ['rows','cols']){
+ const sel=el(id); options.forEach(g=>sel.add(new Option(g+' ('+members(g).length+')',g)));
+ sel.value=id==='rows'?'OEM':'Supplier';
+}
+if(focus){
+ el('title').textContent='Automakers × suppliers';
+ el('rowLabel').hidden=el('colLabel').hidden=true;
+ el('controls').style.gridTemplateColumns='1fr 1fr';
+}
+function pval(n){return n<.001?'<.001':n.toFixed(3)}
+function fmt(x,m){return m<2?x.toFixed(2):pval(x)}
+const corr=[['≤ −.3','#ae4725'],['−.3 to −.1','#f6c6a7'],['±.1','#e7ecf1'],['.1–.3','#cce7e4'],['.3–.5','#8bcac1'],['.5–.7','#267c79'],['≥ .7','#064e53']];
+const sig=[['≤ .001','#382061'],['≤ .01','#66439a'],['≤ .05','#ad90d4'],['≤ .10','#dbcfec'],['≤ .20','#e2dbf3'],['> .20','#edf0f3']];
+function paint(x,m){
+ let i=m<2?[ -.30,-.1,.1,.3,.5,.7 ].filter(n=>x>=n).length:[.001,.01,.05,.10,.20].filter(n=>x>n).length;
+ return [(m<2?corr:sig)[i][1],(m<2?(i===0||i>=5):i<=1)?'#fff':'#122536'];
+}
+let active=['GM','LEA'];
+function explain(a,b){
+ active=[a,b];
+ const val=data[key(a,b)][+el('period').value];
+ const [r,w,p,q,n,start,end,bon,ok]=val;
+ const box=el('detail');box.replaceChildren();
+ function add(tag,text){let row=document.createElement(tag);row.textContent=text;box.appendChild(row)}
+ add('strong',names[a]+' × '+names[b]);
+ add('div','Daily '+fmt(r,0)+' · Weekly '+fmt(w,1)+' · Pair p '+pval(p)+' · Global q '+pval(q));
+ add('div','Bonferroni '+pval(bon)+' · '+n.toLocaleString('en-US')+' common dates · '+start+' to '+end);
+ if(!ok)add('small','At least one individual series fails the unit-root diagnostic. Treat the spread test cautiously.');
+ const prev=document.querySelector('[aria-pressed="true"]'); if(prev)prev.setAttribute('aria-pressed','false');
+ const cell=el(a+'|'+b); if(cell)cell.setAttribute('aria-pressed','true');
+}
+function render(){
+ const a=members(el('rows').value),b=members(el('cols').value),m=+el('measure').value,t=+el('period').value;
+ const limit=+el('limit').value, field=m===3?3:2;
+ const colors=m<2?corr:sig;
+ const keys=new Set();
+ for(const y of a)for(const x of b)if(x!==y)keys.add(key(y,x));
+ const hits=[...keys].filter(k=>data[k][t][field]<=limit).length;
+ el('hits').textContent=limit===1?keys.size+' unique pairs':hits+' of '+keys.size+' unique pairs · '+(field===3?'global q':'pair p')+' ≤ '+Math.round(limit*100)+'%';
+ el('legend').innerHTML=colors.map(([label,c])=>'<span><i style="background:'+c+'"></i>'+label+'</span>').join('');
+ let html='<table><thead><tr><th>↓ / →</th>'+b.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>';
+ for(const y of a){
+  html+='<tr><th>'+y+'</th>';
+  for(const x of b){
+   if(x===y){html+='<td>—</td>';continue}
+   let z=data[key(y,x)][t][m], [bg,fg]=paint(z,m);
+   if(data[key(y,x)][t][field]>limit){bg='var(--secondary,#f1f3f5)';fg='var(--muted-foreground,#748491)'}
+   html+='<td><button id="'+y+'|'+x+'" aria-label="'+y+' and '+x+' '+z+'" style="background:'+bg+';color:'+fg+'">'+fmt(z,m).replace('<','&lt;')+'</button></td>';
+  }
+  html+='</tr>';
+ }
+ el('matrix').innerHTML=html+'</tbody></table>';
+ if(!a.includes(active[0])||!b.includes(active[1]))active=[a[0],b.find(x=>x!==a[0])];
+ explain(...active);
+ el('note').textContent='Choose a cell for details. Scroll to see more. Pair p adjusts for testing both regression directions. Global q adjusts across 2,850 pairs in that period. No q below 0.05. A cell shows a market relationship, not proof of a supply contract.';
+}
+el('intro').textContent=focus?'26 OEMs · 19 suppliers · 494 combinations':'76 instruments · 2,850 unique pairs · Stocks in USD · FX in local units per USD';
+for(const id of ['rows','cols','measure','period','limit'])el(id).onchange=render;
+el('matrix').onclick=e=>{if(e.target.tagName==='BUTTON')explain(...e.target.id.split('|'))};
+for(const [a,b] of [['GM','LEA'],['HMC','ALV'],['VWAGY','APTV'],['F','ALV'],['000270.KS','ALV'],['NIO','ADNT'],['VWAGY','6902.T'],['BMW.DE','CON.DE'],['LEA','HG=F'],['LEA','CPER'],['CL=F','BZ=F']]){
+ if(!data[key(a,b)])continue;
+ let button=document.createElement('button');button.textContent=a+' × '+b;
+ button.onclick=()=>{
+  el('rows').value=options.slice(1).find(x=>groups[x].includes(a));
+  el('cols').value=options.slice(1).find(x=>groups[x].includes(b));
+  active=[a,b];render();
+  const c=el(a+'|'+b);el('matrix').scrollTop=c.offsetTop-100;el('matrix').scrollLeft=c.offsetLeft-125;
+ };
+ el('quick').appendChild(button);
+}
+render();
+</script></body></html>
